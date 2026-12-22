@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { translateServerMessage } from '@/lib/server-messages';
 import { Icon } from '@/components/Icon';
 import { useState } from 'react';
 import { api } from '@/lib/api';
@@ -142,7 +143,7 @@ export default function ImportPage() {
               <div className="stack" style={{ gap: 6 }}>
                 {report.errors.map((e) => (
                   <div key={`${e.row}-${e.message}`} className="alert alert-err" style={{ fontSize: 'var(--text-sm)' }}>
-                    {t('Rândul {n}:', { n: e.row })} {e.message}
+                    {t('Rândul {n}:', { n: e.row })} {translateServerMessage(e.message)}
                   </div>
                 ))}
               </div>
@@ -192,7 +193,7 @@ export default function ImportPage() {
             <div className="stack" style={{ gap: 6, marginTop: 10 }}>
               {histReport.errors.map((e) => (
                 <div key={`${e.row}-${e.message}`} className="alert alert-err" style={{ fontSize: 'var(--text-sm)' }}>
-                  {t('Rândul {n}:', { n: e.row })} {e.message}
+                  {t('Rândul {n}:', { n: e.row })} {translateServerMessage(e.message)}
                 </div>
               ))}
             </div>
@@ -239,7 +240,7 @@ export default function ImportPage() {
             <div className="stack" style={{ gap: 6, marginTop: 10 }}>
               {dlReport.errors.map((e) => (
                 <div key={`${e.row}-${e.message}`} className="alert alert-err" style={{ fontSize: 'var(--text-sm)' }}>
-                  {t('Rândul {n}:', { n: e.row })} {e.message}
+                  {t('Rândul {n}:', { n: e.row })} {translateServerMessage(e.message)}
                 </div>
               ))}
             </div>

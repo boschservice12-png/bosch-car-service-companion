@@ -69,6 +69,7 @@ final class ApiExceptionListener
             403 => ApiProblem::forbidden($traceId),
             404 => ApiProblem::notFound($traceId),
             409 => ApiProblem::conflict($traceId),
+            429 => new ApiProblem('http_error', 'Prea multe încercări. Așteptați câteva minute și încercați din nou.', 429, $traceId),
             default => new ApiProblem('http_error', 'Cerere invalidă', $e->getStatusCode(), $traceId),
         };
     }

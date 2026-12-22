@@ -113,7 +113,79 @@ final class VehicleActivationTest extends ApiTestCase
         self::assertResponseStatusCodeSame(429, 'A 6-a încercare e blocată.');
     }
 
+    public function testCodeIsShortAndTolerantToTyping(): void
+    {
+        [$client, $vehicleId, $ownerEmail] = $this->bootstrapCase();
+        $token = $this->issueToken($client, $vehicleId);
+        self::assertMatchesRegularExpression('/^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/', $token);
+
+        // Clientul scrie cu litere mici, spații și confundă 0/O, 1/L.
+        $typed = ' '.strtr(strtolower($token), ['0' => 'o', '1' => 'l', '-' => ' ']).' ';
+        $this->login($client, $ownerEmail);
+        $this->activate($client, $typed);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testCodeIsNotStoredAsAPlainHash(): void
+    {
+        [$client, $vehicleId] = $this->bootstrapCase();
+        $plain = str_replace('-', '', $this->issueToken($client, $vehicleId));
+        self::assertNotSame(hash('sha256', $plain), $this->storedHash($vehicleId));
+        self::assertNotSame($plain, $this->storedHash($vehicleId));
+    }
+
+    public function testLongCodesIssuedEarlierStillWork(): void
+    {
+        [$client, $vehicleId, $ownerEmail] = $this->bootstrapCase();
+        $this->issueToken($client, $vehicleId);
+        $long = strtoupper(bin2hex(random_bytes(16)));
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->getConnection()->executeStatement(
+            'UPDATE vehicle_activation_tokens SET token_hash = ? WHERE token_hash = ?',
+            [hash('sha256', $long), $this->storedHash($vehicleId)],
+        );
+        $this->login($client, $ownerEmail);
+        $this->activate($client, implode('-', str_split($long, 4)));
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testNewAccountsDoNotBypassTheAttemptLimit(): void
+    {
+        $client = static::createClient([], ['REMOTE_ADDR' => '203.0.113.'.random_int(1, 254)]);
+        // Limita de test: 5 pe cont, 60 pe IP — 12 conturi epuizează IP-ul.
+        for ($account = 1; $account <= 12; ++$account) {
+            $email = "many$account-".uniqid().'@example.test';
+            $this->register($client, $email);
+            $this->login($client, $email);
+            for ($i = 1; $i <= 5; ++$i) {
+                $this->activate($client, 'WRONG-'.$i);
+                self::assertResponseStatusCodeSame(422);
+            }
+        }
+        $email = 'last-'.uniqid().'@example.test';
+        $this->register($client, $email);
+        $this->login($client, $email);
+        $this->activate($client, 'WRONG-1');
+        self::assertResponseStatusCodeSame(429, 'Un cont nou de pe același IP nu primește încercări în plus.');
+        self::assertStringStartsWith('Prea multe', json_decode((string) $client->getResponse()->getContent(), true)['title']);
+    }
+
     // --- helpers ---
+
+    private function activate(KernelBrowser $client, string $code): void
+    {
+        $client->request('POST', '/api/me/vehicles/activate', server: $this->json(), content: json_encode(['token' => $code]));
+    }
+
+    private function storedHash(string $vehicleId): string
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $vehicle = $em->find(\App\Vehicle\Domain\Vehicle::class, $vehicleId);
+
+        return (string) $em->createQuery(
+            'SELECT t.tokenHash FROM App\Vehicle\Domain\VehicleActivationToken t WHERE t.vehicle = :v AND t.revokedAt IS NULL',
+        )->setParameter('v', $vehicle)->getSingleScalarResult();
+    }
 
     /** @return array{0: KernelBrowser, 1: string, 2: string} [client, vehicleId, ownerAEmail] */
     private function bootstrapCase(): array

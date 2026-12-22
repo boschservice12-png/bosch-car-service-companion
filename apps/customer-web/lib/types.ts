@@ -1,3 +1,5 @@
+import { translateServerMessage } from './server-messages';
+
 export type Role = 'CLIENT' | 'SERVICE_ADMIN';
 
 export interface Me {
@@ -200,11 +202,25 @@ export interface ApiProblem {
 }
 
 export class ApiError extends Error {
+  public readonly problem: ApiProblem;
+
   constructor(
-    public readonly problem: ApiProblem,
+    problem: ApiProblem,
     public readonly httpStatus: number,
   ) {
     super(problem.title);
+    // Textele din backend sunt în română: se traduc aici, o singură dată, pentru toate paginile.
+    this.problem = {
+      ...problem,
+      title: translateServerMessage(problem.title),
+      ...(problem.errors
+        ? {
+            errors: Object.fromEntries(
+              Object.entries(problem.errors).map(([field, list]) => [field, list.map(translateServerMessage)]),
+            ),
+          }
+        : {}),
+    };
     this.name = 'ApiError';
   }
 

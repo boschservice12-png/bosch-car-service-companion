@@ -172,7 +172,7 @@ export default function DashboardPage() {
                       <div className="alert alert-ok" role="status" style={{ margin: 'var(--s4) var(--s5) 0' }}>
                         <div>
                           <strong>{t('Cod de activare pentru {plate}', { plate: issued.plate })}:</strong>{' '}
-                          <code className="tabnum">{issued.token}</code>
+                          <code className="tabnum" style={{ fontSize: '1.5em' }}>{issued.token}</code>
                         </div>
                         <div className="muted" style={{ fontSize: 'var(--text-sm)' }}>
                           {t('Comunicați acest cod clientului. Se afișează O SINGURĂ DATĂ și expiră în 7 zile.')}

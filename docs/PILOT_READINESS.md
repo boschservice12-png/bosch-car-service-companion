@@ -81,9 +81,10 @@ access to an imported vehicle on their own. Instead:
 1. The workshop issues an **activation code** for a vehicle
    (`POST /api/admin/vehicles/{id}/activation-token`). The code is shown **once**
    in the admin panel.
-2. The code is random (128 bits), stored only as a **hash** (SHA-256), with an
-   **expiry** (7 days), **single use**, and an **attempt limit** (a rate limit on
-   `activation`).
+2. The code is random and short enough to dictate (`XXXX-XXXX`, 40 bits, without
+   I, L, O, U), stored only as a **keyed hash** (HMAC), with an **expiry** (7 days),
+   **single use**, and an **attempt limit** per account and per IP (`activation`,
+   `activation_ip`). The older 32-character codes stay valid until they expire.
 3. The customer uses it at `POST /api/me/vehicles/activate`. A correct code links
    the vehicle to the customer's profile.
 4. On an **ownership transfer**, the active ownership row is reassigned to the new

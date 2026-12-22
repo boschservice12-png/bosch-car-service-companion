@@ -51,7 +51,13 @@ export default function VehiclesPage() {
         router.replace('/login');
         return;
       }
-      setActMsg({ ok: false, text: err instanceof ApiError ? err.problem.title : t('Cod de activare invalid sau expirat.') });
+      setActMsg({
+        ok: false,
+        text:
+          err instanceof ApiError
+            ? (err.problem.errors?.token?.[0] ?? err.problem.title)
+            : t('Cod de activare invalid sau expirat.'),
+      });
     } finally {
       setActBusy(false);
     }
@@ -119,8 +125,10 @@ export default function VehiclesPage() {
             aria-label={t('Cod de activare')}
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="XXXX-XXXX-XXXX-XXXX"
+            placeholder="XXXX-XXXX"
             autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
           />
           <button className="btn" type="submit" disabled={actBusy || code.trim() === ''}>
             {actBusy ? t('Se activează…') : t('Activează vehiculul')}

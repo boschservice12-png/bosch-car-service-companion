@@ -22,6 +22,7 @@ final class ApiRateLimiter
         private readonly RateLimiterFactory $registerLimiter,
         private readonly RateLimiterFactory $twofaLimiter,
         private readonly RateLimiterFactory $activationLimiter,
+        private readonly RateLimiterFactory $activationIpLimiter,
     ) {
     }
 
@@ -57,10 +58,14 @@ final class ApiRateLimiter
         $this->check($this->twofaLimiter, '2fa-'.$action, $request, $user);
     }
 
-    /** Activare vehicul cu cod — limitare per utilizator + IP (anti forță-brută). */
+    /**
+     * Activare vehicul cu cod (anti forță-brută). Două contoare separate: unul pe
+     * cont (schimbarea rețelei nu ajută) și unul pe IP (nici conturile noi).
+     */
     public function checkActivation(Request $request, User $user): void
     {
-        $this->check($this->activationLimiter, 'activate', $request, $user);
+        $this->consume($this->activationLimiter, 'activate|'.$user->id());
+        $this->consume($this->activationIpLimiter, 'activate-ip|'.($request->getClientIp() ?? '0'));
     }
 
     /** La o verificare 2FA reușită contorul se golește — utilizatorul legitim nu acumulează eșecuri. */
@@ -71,7 +76,12 @@ final class ApiRateLimiter
 
     private function check(RateLimiterFactory $factory, string $prefix, Request $request, ?User $user): void
     {
-        $limit = $factory->create($this->key($prefix, $request, $user))->consume();
+        $this->consume($factory, $this->key($prefix, $request, $user));
+    }
+
+    private function consume(RateLimiterFactory $factory, string $key): void
+    {
+        $limit = $factory->create($key)->consume();
         if (!$limit->isAccepted()) {
             $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
             throw new TooManyRequestsHttpException($retryAfter, 'Prea multe cereri — încercați din nou în câteva momente.');

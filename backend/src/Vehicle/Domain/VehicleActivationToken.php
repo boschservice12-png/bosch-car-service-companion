@@ -13,7 +13,7 @@ use Symfony\Component\Uid\Uuid;
  * folosește O SINGURĂ dată pentru a deveni proprietar activ. Dovada NU e
  * numărul de înmatriculare (nu e secret), ci acest cod cu entropie mare.
  *
- * În baza de date se stochează DOAR hash-ul (SHA-256), niciodată codul în clar.
+ * În baza de date se stochează DOAR hash-ul, niciodată codul în clar.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'vehicle_activation_tokens')]

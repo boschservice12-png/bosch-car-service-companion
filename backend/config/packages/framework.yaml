@@ -50,10 +50,15 @@ framework:
             policy: sliding_window
             limit: 5
             interval: '15 minutes'
-        # Vehicle activation by code — anti brute-force on the code (per user + IP).
+        # Vehicle activation by code — anti brute-force on the code: one counter
+        # per account, one per IP (higher: customers may share a network).
         activation:
             policy: sliding_window
             limit: 10
+            interval: '15 minutes'
+        activation_ip:
+            policy: sliding_window
+            limit: 60
             interval: '15 minutes'
 
 when@test:
@@ -66,5 +71,6 @@ when@test:
             register: { policy: sliding_window, limit: 5, interval: '1 minute' }
             twofa: { policy: sliding_window, limit: 5, interval: '1 minute' }
             activation: { policy: sliding_window, limit: 5, interval: '1 minute' }
+            activation_ip: { policy: sliding_window, limit: 60, interval: '1 minute' }
         session:
             storage_factory_id: session.storage.factory.mock_file

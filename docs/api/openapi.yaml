@@ -481,8 +481,8 @@ paths:
       tags: [Vehicles]
       summary: (admin) Emite un cod de activare pentru vehicul
       description: >
-        The code is returned in CLEAR exactly ONCE; only its SHA-256 hash is
-        stored. A registration plate or VIN does NOT grant access — only this
+        The code is returned in CLEAR exactly ONCE; only a keyed hash is
+        stored. Format XXXX-XXXX. A registration plate or VIN does NOT grant access — only this
         code does. Issuing one revokes the vehicle's still-valid codes.
       responses:
         '201': { description: 'Code issued (returned once)' }
@@ -501,8 +501,8 @@ paths:
       summary: Activate a vehicle with a code issued by the workshop
       description: >
         The customer becomes the active owner, replacing any previous owner
-        anterior). Cod invalid/expirat/folosit/revocat → 422 generic. Limitat
-        rate limited (per user + IP).
+        (case, spaces and dashes are ignored). An invalid, expired, used or
+        revoked code returns a generic 422. Rate limited per user and per IP.
       requestBody:
         required: true
         content:

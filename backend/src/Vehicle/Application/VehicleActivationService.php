@@ -14,12 +14,13 @@ use App\Vehicle\Domain\VehicleOwnership;
 use App\Vehicle\Domain\VehicleRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Blocul 3 — activarea sigură a unui vehicul.
  *
- * Fluxul: adminul EMITE un cod (entropie mare, stocat doar ca hash SHA-256,
- * cu lejare); clientul îl FOLOSEȘTE o singură dată și devine proprietar activ.
+ * Fluxul: adminul EMITE un cod scurt, ușor de dictat (stocat doar ca HMAC,
+ * cu expirare); clientul îl FOLOSEȘTE o singură dată și devine proprietar activ.
  * Numărul de înmatriculare / VIN NU sunt dovadă (nu sunt secrete).
  *
  * La activare, dacă vehiculul are deja alt proprietar activ, are loc o schimbare
@@ -30,11 +31,23 @@ final class VehicleActivationService
 {
     private const TTL_DAYS = 7;
 
+    /** Crockford base32: fără I, L, O, U — nu se confundă la citire sau dictare. */
+    private const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+    /** 8 × 5 = 40 de biți: ghicirea e oprită de ApiRateLimiter::checkActivation. */
+    private const LENGTH = 8;
+
+    /** Codurile emise înainte de formatul scurt: 32 de cifre hex, hash simplu. */
+    private const LEGACY_LENGTH = 32;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly VehicleActivationTokenRepository $tokens,
         private readonly VehicleRepository $vehicles,
         private readonly AuditRecorder $audit,
+        #[\SensitiveParameter]
+        #[Autowire('%kernel.secret%')]
+        private readonly string $secret,
     ) {
     }
 
@@ -50,7 +63,10 @@ final class VehicleActivationService
             $live->revoke();
         }
 
-        $plain = strtoupper(bin2hex(random_bytes(16))); // 128 biți
+        $plain = '';
+        for ($i = 0; $i < self::LENGTH; ++$i) {
+            $plain .= self::ALPHABET[random_int(0, \strlen(self::ALPHABET) - 1)];
+        }
         $token = new VehicleActivationToken(
             $vehicle,
             $this->hash($plain),
@@ -151,17 +167,23 @@ final class VehicleActivationService
 
     private function hash(string $normalized): string
     {
-        return hash('sha256', $normalized);
+        if (\strlen($normalized) === self::LEGACY_LENGTH) {
+            return hash('sha256', $normalized);
+        }
+
+        // Un cod scurt cu hash simplu s-ar putea reconstitui dintr-o copie a bazei de date.
+        return hash_hmac('sha256', 'activation|'.$normalized, $this->secret);
     }
 
+    /** Acceptă litere mici, spații, cratime și confuziile O/0, I/1, L/1. */
     private function normalize(string $input): string
     {
-        return strtoupper((string) preg_replace('/[^0-9A-Fa-f]/', '', $input));
+        return strtr(strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', $input)), 'OIL', '011');
     }
 
     /** Grupare în blocuri de 4 pentru citire ușoară. */
-    private function format(string $hex): string
+    private function format(string $code): string
     {
-        return implode('-', str_split($hex, 4));
+        return implode('-', str_split($code, 4));
     }
 }

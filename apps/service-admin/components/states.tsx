@@ -28,7 +28,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   const t = useT();
   return (
     <div className="alert alert-err" role="alert">
-      <div>{message}</div>
+      <div>{t(message)}</div>
       {onRetry ? (
         <button className="btn btn-ghost" style={{ marginTop: 10 }} onClick={onRetry}>
           {t('Reîncearcă')}
