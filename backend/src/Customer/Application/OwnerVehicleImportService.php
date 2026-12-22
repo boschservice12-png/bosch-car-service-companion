@@ -62,7 +62,7 @@ final class OwnerVehicleImportService
         // se fac pe hărți preîncărcate — zero interogări per rând, un singur
         // flush la final. Hărțile se actualizează pe măsură ce creăm entități,
         // deci rândurile duplicate din același fișier se rezolvă corect.
-        $ctx = ['users' => [], 'vehicles' => [], 'owners' => []];
+        $ctx = ['users' => [], 'vehicles' => [], 'owners' => [], 'verified' => []];
         foreach ($this->em->getRepository(User::class)->findAll() as $u) {
             $ctx['users'][mb_strtolower($u->getEmail())] = $u;
         }
@@ -74,6 +74,9 @@ final class OwnerVehicleImportService
         )->getResult();
         foreach ($ownerships as $o) {
             $ctx['owners'][(string) $o->vehicle()->id()] = $o->customerProfile();
+            if ($o->isVerified()) {
+                $ctx['verified'][(string) $o->customerProfile()->id()] = true;
+            }
         }
 
         $report = [
@@ -89,7 +92,8 @@ final class OwnerVehicleImportService
         ];
 
         // Tot fișierul este atomic: o eroare neașteptată anulează întregul import
-        // (erorile per rând sunt raportate și NU modifică nimic pentru acel rând).
+        // (erorile per rând sunt raportate și NU modifică nimic pentru acel rând;
+        // singura excepție: contul neconfirmat, unde se înregistrează doar mașina).
         $connection = $this->em->getConnection();
         $connection->beginTransaction();
         try {
@@ -235,6 +239,19 @@ final class OwnerVehicleImportService
             ++$report['vehiclesUpdated'];
         }
 
+        // Oricine se poate înregistra cu orice email (nu există verificare). Un cont
+        // cu parolă primește mașina, telefonul și adresa din evidență DOAR dacă
+        // service-ul i-a confirmat deja o mașină cu un cod de activare; altfel
+        // datele clientului ar ajunge la cine i-a ocupat adresa. Mașina se
+        // înregistrează totuși, ca să i se poată emite codul.
+        if ($emailUser !== null && !$this->isTrusted($emailUser, $ctx) && $currentOwner === null) {
+            throw new \InvalidArgumentException(sprintf(
+                'Emailul „%s" are deja un cont neconfirmat. Vehiculul %s a fost înregistrat fără proprietar — emiteți clientului un cod de activare.',
+                $email,
+                $plate,
+            ));
+        }
+
         // --- Proprietar (existent, sau creat abia acum) ---
         if ($targetProfile === null) {
             if ($emailUser !== null) {
@@ -253,14 +270,30 @@ final class OwnerVehicleImportService
                 ++$report['ownersCreated'];
             }
         }
-        $this->fillContact($targetProfile, $phone, $postalAddress);
+        if ($this->isTrusted($targetProfile->user(), $ctx)) {
+            $this->fillContact($targetProfile, $phone, $postalAddress);
+        }
 
         // --- Legătura de proprietate (fără flush per rând!) ---
         if ($currentOwner === null) {
-            $this->em->persist(new \App\Vehicle\Domain\VehicleOwnership($vehicle, $targetProfile));
+            $this->em->persist(new \App\Vehicle\Domain\VehicleOwnership($vehicle, $targetProfile, verified: true));
             $ctx['owners'][(string) $vehicle->id()] = $targetProfile;
             ++$report['ownershipsCreated'];
         }
+    }
+
+    /**
+     * Cont de import (fără parolă, nimeni nu se poate autentifica) sau client căruia
+     * service-ul i-a confirmat deja cel puțin un vehicul.
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function isTrusted(User $user, array $ctx): bool
+    {
+        $profile = $user->customerProfile();
+
+        return $user->getPassword() === ''
+            || ($profile !== null && isset($ctx['verified'][(string) $profile->id()]));
     }
 
     private function fillContact(CustomerProfile $profile, ?string $phone, ?string $address = null): void

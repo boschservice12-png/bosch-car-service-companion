@@ -3,12 +3,14 @@
 # The PHP line is pinned deliberately. An unpinned `php:8-fpm` floated to PHP
 # 8.5, where `pecl install redis` compiles but installs no module, breaking the
 # backend build entirely. See docs/TROUBLESHOOTING.md.
+# The redis extension is pinned too: the rate limits (login, 2FA) run on it, and
+# symfony/cache needs >= 6.1.
 FROM php:8.3-fpm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip libpq-dev libicu-dev libzip-dev \
     && docker-php-ext-install pdo pdo_pgsql intl zip opcache \
-    && pecl install redis && docker-php-ext-enable redis \
+    && pecl install redis-6.3.0 && docker-php-ext-enable redis \
     && rm -rf /var/lib/apt/lists/*
 
 # PHP limits for the ASM Excel imports (.xls files of several MB).

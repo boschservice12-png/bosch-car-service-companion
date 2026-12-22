@@ -160,6 +160,7 @@ final class DeadlineVerificationIntegrityTest extends ApiTestCase
         ]));
         self::assertResponseStatusCodeSame(201);
         $this->vehicleId = json_decode((string) $client->getResponse()->getContent(), true)['id'];
+        $this->confirmOwnership($this->vehicleId);
 
         return $client;
     }

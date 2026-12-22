@@ -32,6 +32,7 @@ final class ScadenteClientAdminTest extends ApiTestCase
         $client->request('POST', '/api/vehicles', server: $this->json(), content: json_encode(['vin' => 'WBA3A5C50EF'.str_pad((string) random_int(100000, 999999), 6, '0'), 'plateNumber' => 'MS20AAA']));
         self::assertResponseStatusCodeSame(201);
         $vehicleId = json_decode((string) $client->getResponse()->getContent(), true)['id'];
+        $this->confirmOwnership($vehicleId); // documentele service-ului cer o proprietate confirmată
 
         $client->request('POST', "/api/vehicles/$vehicleId/deadlines", server: $this->json(), content: json_encode([
             'type' => 'ITP', 'expiresAt' => (new \DateTimeImmutable('+20 days'))->format('Y-m-d'),

@@ -48,8 +48,18 @@ final class DoctrineVehicleRepository implements VehicleRepository
 
     public function isActiveOwner(Vehicle $vehicle, CustomerProfile $customer): bool
     {
-        $count = (int) $this->em->createQueryBuilder()
-            ->select('COUNT(o.id)')
+        return $this->activeOwnership($vehicle, $customer) !== null;
+    }
+
+    public function isVerifiedOwner(Vehicle $vehicle, CustomerProfile $customer): bool
+    {
+        return $this->activeOwnership($vehicle, $customer)?->isVerified() ?? false;
+    }
+
+    private function activeOwnership(Vehicle $vehicle, CustomerProfile $customer): ?VehicleOwnership
+    {
+        return $this->em->createQueryBuilder()
+            ->select('o')
             ->from(VehicleOwnership::class, 'o')
             ->where('o.vehicle = :vehicle')
             ->andWhere('o.customerProfile = :customer')
@@ -57,10 +67,9 @@ final class DoctrineVehicleRepository implements VehicleRepository
             ->setParameter('vehicle', $vehicle)
             ->setParameter('customer', $customer)
             ->setParameter('active', true)
+            ->setMaxResults(1)
             ->getQuery()
-            ->getSingleScalarResult();
-
-        return $count > 0;
+            ->getOneOrNullResult();
     }
 
     /** @return Vehicle[] */
@@ -101,9 +110,9 @@ final class DoctrineVehicleRepository implements VehicleRepository
         return $ownership?->customerProfile();
     }
 
-    public function assignOwner(Vehicle $vehicle, CustomerProfile $customer): void
+    public function assignOwner(Vehicle $vehicle, CustomerProfile $customer, bool $verified = false): void
     {
-        $ownership = new VehicleOwnership($vehicle, $customer);
+        $ownership = new VehicleOwnership($vehicle, $customer, $verified);
         $this->em->persist($ownership);
         $this->em->flush();
     }

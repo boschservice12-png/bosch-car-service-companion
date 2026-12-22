@@ -33,17 +33,26 @@ class VehicleOwnership
     #[ORM\Column]
     private bool $active = true;
 
+    /**
+     * Proprietate CONFIRMATĂ de service (cod de activare sau evidența importată).
+     * Un VIN se citește de pe parbriz: cine adaugă singur o mașină o poate urmări,
+     * dar nu vede datele service-ului despre ea până nu e confirmată.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $verified = false;
+
     #[ORM\Column(type: 'date_immutable')]
     private \DateTimeImmutable $validFrom;
 
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $validTo = null;
 
-    public function __construct(Vehicle $vehicle, CustomerProfile $customerProfile)
+    public function __construct(Vehicle $vehicle, CustomerProfile $customerProfile, bool $verified = false)
     {
         $this->id = Uuid::v7();
         $this->vehicle = $vehicle;
         $this->customerProfile = $customerProfile;
+        $this->verified = $verified;
         $this->validFrom = new \DateTimeImmutable('today');
     }
 
@@ -67,6 +76,16 @@ class VehicleOwnership
         return $this->active;
     }
 
+    public function isVerified(): bool
+    {
+        return $this->verified;
+    }
+
+    public function verify(): void
+    {
+        $this->verified = true;
+    }
+
     public function release(): void
     {
         $this->active = false;
@@ -76,11 +95,13 @@ class VehicleOwnership
     /**
      * Schimbă proprietarul activ pe această legătură (activare cu cod). Fostul
      * proprietar pierde accesul, noul proprietar îl primește. Schimbarea e
-     * consemnată în jurnalul de audit de către serviciul de activare.
+     * consemnată în jurnalul de audit de către serviciul de activare. Codul este
+     * dovada, deci legătura devine confirmată.
      */
     public function transferTo(CustomerProfile $newOwner): void
     {
         $this->customerProfile = $newOwner;
+        $this->verified = true;
         $this->active = true;
         $this->validFrom = new \DateTimeImmutable('today');
         $this->validTo = null;

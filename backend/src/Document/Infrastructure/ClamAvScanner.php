@@ -62,6 +62,7 @@ final class ClamAvScanner implements MalwareScanner
         }
 
         try {
+            stream_set_timeout($socket, $this->timeoutSeconds);
             fwrite($socket, "zINSTREAM\0");
             $stream = fopen($sourcePath, 'rb');
             if ($stream === false) {
@@ -72,16 +73,31 @@ final class ClamAvScanner implements MalwareScanner
                 if ($chunk === false || $chunk === '') {
                     break;
                 }
-                fwrite($socket, pack('N', \strlen($chunk)).$chunk);
+                // clamd poate închide conexiunea (ex. fișier peste limită) — motivul
+                // se citește mai jos din răspuns, nu din avertismentul de scriere.
+                if (@fwrite($socket, pack('N', \strlen($chunk)).$chunk) === false) {
+                    break;
+                }
             }
             fclose($stream);
-            fwrite($socket, pack('N', 0)); // terminator
+            @fwrite($socket, pack('N', 0)); // terminator
             $response = trim((string) fgets($socket));
         } finally {
             fclose($socket);
         }
 
-        // Răspuns clamd: "stream: OK" sau "stream: <semnătură> FOUND".
-        return str_ends_with($response, 'OK');
+        // Răspuns clamd: "stream: OK" sau "stream: <semnătură> FOUND". DOAR acestea
+        // două sunt verdicte. Orice altceva (gol, timeout, "… ERROR") înseamnă că
+        // fișierul NU a fost scanat: excepție → coada reîncearcă, documentul rămâne
+        // PENDING (neservibil), iar fișierul clientului nu se șterge.
+        if ($response === 'stream: OK') {
+            return true;
+        }
+        if (str_ends_with($response, ' FOUND')) {
+            return false;
+        }
+
+        $this->logger->error('malware_scan.no_verdict', ['response' => mb_substr($response, 0, 200)]);
+        throw new RuntimeException('Scanerul antimalware nu a dat un verdict.');
     }
 }

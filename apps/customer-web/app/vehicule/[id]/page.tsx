@@ -79,6 +79,13 @@ export default function VehicleDetailPage() {
         </div>
       </header>
 
+      {!vehicle.ownershipVerified ? (
+        <div className="alert alert-warn" role="status" style={{ marginBottom: 'var(--s4)' }}>
+          {t('Mașina nu este încă confirmată. Istoricul și documentele de la service apar după ce introduceți codul de activare primit de la service.')}{' '}
+          <Link href="/vehicule">{t('Introduceți codul')}</Link>
+        </div>
+      ) : null}
+
       <section className="panel" style={{ marginBottom: 'var(--s4)' }}>
         <div className="panel-head">
           <span className="panel-title">{t('Identificare')}</span>

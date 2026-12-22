@@ -76,6 +76,7 @@ final class AdminVehicleController extends AbstractController
             'year' => $v->year(),
             'ownerName' => $owner?->fullName() ?: null,
             'ownerPhone' => $owner?->phone(),
+            'ownerVerified' => $owner !== null && $this->vehicles->isVerifiedOwner($v, $owner),
         ];
     }
 

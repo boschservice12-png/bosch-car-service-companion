@@ -8,6 +8,7 @@ use App\Audit\Application\AuditRecorder;
 use App\Audit\Domain\AuditLog;
 use App\Communication\Domain\ConversationRepository;
 use App\DamageClaim\Domain\DamageClaimRepository;
+use App\Deadline\Domain\DeadlineSource;
 use App\Deadline\Domain\VehicleDeadlineRepository;
 use App\Document\Domain\Document;
 use App\Document\Domain\StorageAdapter;
@@ -65,6 +66,9 @@ final class GdprService
         $vehicles = [];
         if ($profile !== null) {
             foreach ($this->vehicles->findActiveForCustomer($profile) as $vehicle) {
+                // Proprietate neconfirmată → fără datele introduse de service
+                // (aceeași regulă ca pe ecrane, vezi VehicleVoter::SERVICE_DATA).
+                $verified = $this->vehicles->isVerifiedOwner($vehicle, $profile);
                 $vehicles[] = [
                     'vin' => (string) $vehicle->vin(),
                     'plateNumber' => $vehicle->plateNumber(),
@@ -74,7 +78,7 @@ final class GdprService
                         'type' => $d->type()->value,
                         'validFrom' => $date($d->validFrom()),
                         'expiresAt' => $date($d->expiresAt()),
-                        'note' => $d->note(),
+                        'note' => $verified || $d->source() === DeadlineSource::CLIENT ? $d->note() : null,
                     ], $this->deadlines->findForVehicle($vehicle)),
                     'serviceHistory' => array_map(fn ($r) => [
                         'date' => $date($r->serviceDate()),
@@ -82,7 +86,7 @@ final class GdprService
                         'description' => $r->workDescription(),
                         'odometerKm' => $r->odometerKm(),
                         'total' => $bani($r->totalBani()),
-                    ], $this->serviceRecords->findForVehicle($vehicle, false)),
+                    ], $verified ? $this->serviceRecords->findForVehicle($vehicle, false) : []),
                 ];
             }
         }

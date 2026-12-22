@@ -176,6 +176,19 @@ HTTPS from that base image (here: `mc` pushing backups off-box) fails with
 `x509: certificate signed by unknown authority`. Invisible against a plain-HTTP MinIO in testing;
 only shows up against a real TLS endpoint. `infrastructure/backup/Dockerfile` installs it.
 
+**Rate-limit counters live in Redis** (`cache.rate_limiter` pool, `when@prod`), login throttling
+included. Cache writes fail silently in Symfony, so readiness has a critical `rateLimiter` check
+that writes and reads a value. If Redis is down requests still work, limits do not, and readiness
+returns 503. The redis extension is pinned in the Dockerfile; symfony/cache needs >= 6.1.
+
+**The visitor's address comes from `X-Forwarded-For`**, trusted only from private addresses
+(`trusted_proxies`). It keys the rate limits and the audit log. Never expose nginx or php-fpm
+directly, and do not trust `X-Forwarded-Host`.
+
+**A VIN or an email is not proof of ownership.** `vehicle_ownerships.verified` becomes true only
+through an activation code or a workshop import into a passwordless account. Anything the workshop
+entered (history, documents, notes) must be guarded with `VehicleVoter::SERVICE_DATA`, not `VIEW`.
+
 **The SQLite test database persists between runs** — tests must use unique keys per run.
 
 **`schema:create` on SQLite degrades partial unique indexes into full ones.** Production

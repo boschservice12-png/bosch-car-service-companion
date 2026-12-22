@@ -111,6 +111,8 @@ final class VehicleController extends AbstractController
             'make' => $v->make(),
             'model' => $v->model(),
             'year' => $v->year(),
+            // false → datele service-ului se văd abia după un cod de activare.
+            'ownershipVerified' => $this->isGranted(VehicleVoter::SERVICE_DATA, $v),
         ];
     }
 }

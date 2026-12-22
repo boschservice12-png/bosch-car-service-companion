@@ -3,6 +3,13 @@ framework:
     http_method_override: false
     handle_all_throwables: true
 
+    # Browser -> Caddy -> Next.js -> nginx -> php-fpm. This makes the
+    # visitor's own address the key of the rate limits and of the audit log. Caddy discards any X-Forwarded-* sent by the
+    # visitor; only private (container network) addresses are trusted here.
+    # X-Forwarded-Host is deliberately NOT trusted.
+    trusted_proxies: 'private_ranges'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']
+
     session:
         handler_id: null
         cookie_secure: auto

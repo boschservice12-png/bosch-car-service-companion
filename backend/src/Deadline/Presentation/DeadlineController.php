@@ -11,6 +11,7 @@ use App\Deadline\Domain\VehicleDeadline;
 use App\Deadline\Domain\VehicleDeadlineRepository;
 use App\Deadline\Presentation\Dto\CreateDeadlineRequest;
 use App\Deadline\Presentation\Dto\UpdateDeadlineRequest;
+use App\Document\Domain\Document;
 use App\Document\Domain\DocumentRepository;
 use App\Document\Presentation\DocumentVoter;
 use App\Identity\Domain\User;
@@ -73,7 +74,7 @@ final class DeadlineController extends AbstractController
     {
         $this->assertValid($req);
         $deadline = $this->requireDeadline($id);
-        $this->denyAccessUnlessGranted(VehicleVoter::EDIT, $deadline->vehicle());
+        $this->denyAccessUnlessGranted($this->hasFullAccess($deadline) ? VehicleVoter::EDIT : VehicleVoter::SERVICE_DATA, $deadline->vehicle());
 
         $admin = $this->isGranted(User::ROLE_SERVICE_ADMIN) ? $this->currentUser() : null;
         $updated = $this->service->update($deadline, $req, $admin);
@@ -93,7 +94,7 @@ final class DeadlineController extends AbstractController
         $deadline = $this->requireDeadline($id);
         $this->denyAccessUnlessGranted(VehicleVoter::VIEW, $deadline->vehicle());
 
-        $document = $deadline->document();
+        $document = $this->visibleDocument($deadline);
         if ($document === null || !Uuid::isValid($docId) || !$document->id()->equals(Uuid::fromString($docId))) {
             throw $this->createNotFoundException('Documentul nu aparține acestei scadențe.');
         }
@@ -116,7 +117,7 @@ final class DeadlineController extends AbstractController
     public function attachDocument(string $id, Request $request, DocumentRepository $documents): JsonResponse
     {
         $deadline = $this->requireDeadline($id);
-        $this->denyAccessUnlessGranted(VehicleVoter::EDIT, $deadline->vehicle());
+        $this->denyAccessUnlessGranted($this->hasFullAccess($deadline) ? VehicleVoter::EDIT : VehicleVoter::SERVICE_DATA, $deadline->vehicle());
 
         /** @var array{documentId?: string} $payload */
         $payload = json_decode($request->getContent(), true) ?? [];
@@ -134,6 +135,25 @@ final class DeadlineController extends AbstractController
         $updated = $this->service->attachDocument($deadline, $document, $admin);
 
         return $this->json($this->serialize($updated));
+    }
+
+    /**
+     * Datele introduse de service: cu proprietatea neconfirmată clientul vede
+     * scadența (data), dar nu nota și documentul ei și nu o poate modifica.
+     */
+    private function hasFullAccess(VehicleDeadline $d): bool
+    {
+        return $d->source() === DeadlineSource::CLIENT
+            || $this->isGranted(VehicleVoter::SERVICE_DATA, $d->vehicle());
+    }
+
+    /** Propriul document rămâne accesibil și după ce service-ul a validat scadența. */
+    private function visibleDocument(VehicleDeadline $d): ?Document
+    {
+        $document = $d->document();
+
+        return $document !== null && ($this->hasFullAccess($d) || $this->isGranted(DocumentVoter::VIEW, $document))
+            ? $document : null;
     }
 
     private function requireVehicle(string $id): Vehicle
@@ -175,6 +195,7 @@ final class DeadlineController extends AbstractController
     {
         $now = new \DateTimeImmutable();
         $dueSoonDays = max([1, ...$this->settings->notificationThresholds()]);
+        $document = $this->visibleDocument($d);
         $state = $this->calculator->calculate($d->expiresAt(), $now, $dueSoonDays);
 
         return [
@@ -188,14 +209,14 @@ final class DeadlineController extends AbstractController
             'daysLeft' => $this->calculator->daysLeft($d->expiresAt(), $now),
             'source' => $d->source()->value,
             'verified' => $d->isVerified(),
-            'note' => $d->note(),
-            'documentId' => $d->document() !== null ? (string) $d->document()->id() : null,
-            'document' => $this->serializeDocument($d->document()),
+            'note' => $this->hasFullAccess($d) ? $d->note() : null,
+            'documentId' => $document !== null ? (string) $document->id() : null,
+            'document' => $this->serializeDocument($document),
         ];
     }
 
     /** @return array<string, mixed>|null */
-    private function serializeDocument(?\App\Document\Domain\Document $document): ?array
+    private function serializeDocument(?Document $document): ?array
     {
         if ($document === null) {
             return null;

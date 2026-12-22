@@ -124,6 +124,9 @@ services:
         condition: service_completed_successfully
       minio-setup:
         condition: service_completed_successfully
+      # Holds the rate-limit counters (login, 2FA, registration, activation).
+      redis:
+        condition: service_started
 
   # Nginx in front of the backend (FastCGI). The API's internal entry point:
   # `http://api`. Its config must re-resolve the backend hostname at runtime —

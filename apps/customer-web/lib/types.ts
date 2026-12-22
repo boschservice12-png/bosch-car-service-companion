@@ -15,6 +15,8 @@ export interface Vehicle {
   make: string | null;
   model: string | null;
   year: number | null;
+  /** False until the customer confirms the car with a code issued by the workshop. */
+  ownershipVerified: boolean;
 }
 
 export type DeadlineType = 'ITP' | 'RCA' | 'ROAD_TAX' | 'ROADSIDE_ASSISTANCE';

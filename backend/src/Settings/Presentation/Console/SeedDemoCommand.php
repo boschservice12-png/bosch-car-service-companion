@@ -100,7 +100,7 @@ final class SeedDemoCommand extends Command
         $v2->updateDetails('Volkswagen', 'Golf', 2020);
         foreach ([$v1, $v2] as $vehicle) {
             $this->em->persist($vehicle);
-            $this->em->persist(new VehicleOwnership($vehicle, $profile));
+            $this->em->persist(new VehicleOwnership($vehicle, $profile, verified: true));
         }
 
         // Scadențe cu stări variate (VALID / DUE_SOON / EXPIRED) pentru demo.

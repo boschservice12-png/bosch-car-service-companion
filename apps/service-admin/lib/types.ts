@@ -18,6 +18,8 @@ export interface AdminVehicle {
   year: number | null;
   ownerName: string | null;
   ownerPhone: string | null;
+  /** False if the customer added the car themselves and never used an activation code. */
+  ownerVerified: boolean;
 }
 
 export type DeadlineType = 'ITP' | 'RCA' | 'ROAD_TAX' | 'ROADSIDE_ASSISTANCE';

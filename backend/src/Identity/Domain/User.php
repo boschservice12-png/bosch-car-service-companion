@@ -177,13 +177,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
      * P0-07: dacă utilizatorul reîncărcat din bază este dezactivat (sau
      * identitatea diferă), sesiunea existentă devine invalidă la următoarea
      * cerere — un cont blocat își pierde accesul imediat, nu doar la re-login.
+     *
+     * La fel la schimbarea parolei și la activarea/resetarea 2FA: toate CELELALTE
+     * sesiuni se închid. Sesiunea care face schimbarea rămâne validă, pentru că
+     * tokenul ei se salvează la finalul cererii cu utilizatorul deja actualizat.
+     * Un secret 2FA doar „în așteptare" nu contează (înrolare neterminată).
      */
     public function isEqualTo(UserInterface $user): bool
     {
         return $user instanceof self
             && $user->getUserIdentifier() === $this->getUserIdentifier()
             && $user->isActive()
-            && $this->isActive;
+            && $this->isActive
+            && hash_equals($this->passwordHash, $user->passwordHash)
+            && $this->totpEnabled === $user->totpEnabled
+            && (!$this->totpEnabled || $this->totpSecret === $user->totpSecret);
     }
 
     public function customerProfile(): ?CustomerProfile

@@ -8,6 +8,7 @@ use App\Document\Domain\MalwareScanner;
 use App\Document\Domain\StorageAdapter;
 use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\DependencyFactory;
+use Psr\Cache\CacheItemPoolInterface;
 
 /**
  * Blocul 6 — verificarea de disponibilitate (readiness). Spre deosebire de
@@ -29,6 +30,7 @@ final class ReadinessChecker
         private readonly DependencyFactory $migrations,
         private readonly MalwareScanner $scanner,
         string $appSecret,
+        private readonly CacheItemPoolInterface $rateLimiterPool,
     ) {
         $this->config = [
             'secret' => $appSecret,
@@ -48,6 +50,7 @@ final class ReadinessChecker
             'storage' => $this->critical($this->checkStorage()),
             'scanner' => $this->nonCritical($this->checkScanner()),
             'secrets' => $this->critical($this->checkSecrets()),
+            'rateLimiter' => $this->critical($this->checkRateLimiter()),
         ];
 
         $failedCritical = false;
@@ -156,6 +159,28 @@ final class ReadinessChecker
             return $ok ? ['status' => 'ok'] : ['status' => 'failed', 'detail' => 'citire eșuată'];
         } catch (\Throwable) {
             return ['status' => 'failed', 'detail' => 'storage inaccesibil (scriere/citire)'];
+        }
+    }
+
+    /**
+     * Contoarele limitelor de rată (login, 2FA, înregistrare). Un depozit în care
+     * nu se poate scrie nu dă nicio eroare la cerere, deci trebuie verificat aici,
+     * printr-o scriere și citire reală. CRITIC.
+     *
+     * @return array{status: string, detail?: string}
+     */
+    private function checkRateLimiter(): array
+    {
+        try {
+            $value = bin2hex(random_bytes(8));
+            $item = $this->rateLimiterPool->getItem('readiness_probe');
+            $item->set($value)->expiresAfter(60);
+            $ok = $this->rateLimiterPool->save($item)
+                && $this->rateLimiterPool->getItem('readiness_probe')->get() === $value;
+
+            return $ok ? ['status' => 'ok'] : ['status' => 'failed', 'detail' => 'contoarele limitelor de rată nu se pot scrie'];
+        } catch (\Throwable) {
+            return ['status' => 'failed', 'detail' => 'contoarele limitelor de rată sunt inaccesibile'];
         }
     }
 

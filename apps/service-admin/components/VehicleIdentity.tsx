@@ -41,7 +41,10 @@ export function VehicleIdentity({ id }: { id: string }) {
       {vehicle ? (
         <div className="vehicle-id-facts">
           <span>{[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ') || '—'}</span>
-          <span>{vehicle.ownerName ?? t('fără proprietar')}</span>
+          <span>
+            {vehicle.ownerName ?? t('fără proprietar')}
+            {vehicle.ownerName && !vehicle.ownerVerified ? ` (${t('neconfirmat — emiteți un cod de activare')})` : ''}
+          </span>
           {vehicle.ownerPhone ? (
             <a href={`tel:${vehicle.ownerPhone}`}>
               <Icon name="phone" size={14} /> {vehicle.ownerPhone}

@@ -20,6 +20,7 @@ export const LOCALE_NAMES: Record<Locale, string> = { ro: 'RO', hu: 'HU', en: 'E
 type Dict = Record<string, string>;
 
 const HU: Dict = {
+  'neconfirmat — emiteți un cod de activare': 'nincs igazolva, adjon ki aktiváló kódot',
   'Căutare': 'Keresés',
   'Autentificare': 'Bejelentkezés',
   'Cereri de ofertă': 'Ajánlatkérések',
@@ -398,6 +399,7 @@ const HU: Dict = {
 };
 
 const EN: Dict = {
+  'neconfirmat — emiteți un cod de activare': 'not confirmed, issue an activation code',
   'Căutare': 'Search',
   'Autentificare': 'Sign in',
   'Cereri de ofertă': 'Quote requests',

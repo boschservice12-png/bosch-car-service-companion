@@ -15,6 +15,9 @@ done
 echo "[backend] warming the production cache…"
 php bin/console cache:clear --no-interaction
 php bin/console cache:warmup --no-interaction
+# The two commands above run as root, php-fpm serves as www-data: hand the
+# directory over so the runtime cache stays writable.
+chown -R www-data:www-data var
 
 echo "[backend] starting php-fpm."
 exec php-fpm

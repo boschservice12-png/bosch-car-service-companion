@@ -20,6 +20,10 @@ export const LOCALE_NAMES: Record<Locale, string> = { ro: 'RO', hu: 'HU', en: 'E
 type Dict = Record<string, string>;
 
 const HU: Dict = {
+  'Mașina nu este încă confirmată': 'Az autó még nincs igazolva',
+  'Mașina nu este încă confirmată. Istoricul și documentele de la service apar după ce introduceți codul de activare primit de la service.': 'Az autó még nincs igazolva. A szervizelőzmények és a szerviz iratai a szerviztől kapott aktiváló kód beírása után jelennek meg.',
+  'Introduceți codul': 'Kód beírása',
+  'Istoricul apare după ce confirmați mașina cu codul de activare primit de la service.': 'Az előzmények azután jelennek meg, hogy a szerviztől kapott aktiváló kóddal igazolta az autót.',
   'Cont': 'Fiók',
   'VIN:': 'VIN:',
   'Identificare': 'Azonosítás',
@@ -408,6 +412,10 @@ const HU: Dict = {
 };
 
 const EN: Dict = {
+  'Mașina nu este încă confirmată': 'This car is not confirmed yet',
+  'Mașina nu este încă confirmată. Istoricul și documentele de la service apar după ce introduceți codul de activare primit de la service.': 'This car is not confirmed yet. Service history and workshop documents appear once you enter the activation code from the workshop.',
+  'Introduceți codul': 'Enter the code',
+  'Istoricul apare după ce confirmați mașina cu codul de activare primit de la service.': 'The history appears once you confirm the car with the activation code from the workshop.',
   'Cont': 'Account',
   'VIN:': 'VIN:',
   'Identificare': 'Identification',

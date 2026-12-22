@@ -17,3 +17,15 @@ framework:
         # Namespaced pools use the above "app" backend by default
         #pools:
             #my.dedicated.cache: null
+
+# Rate-limit counters (including login throttling, which uses this pool by
+# default). They live in Redis, not in the filesystem cache: a store must be
+# writable by php-fpm (www-data) and shared. Cache writes fail silently, so
+# /api/health/ready verifies the pool with a real write and read.
+when@prod:
+    framework:
+        cache:
+            pools:
+                cache.rate_limiter:
+                    adapter: cache.adapter.redis
+                    provider: '%env(REDIS_URL)%'

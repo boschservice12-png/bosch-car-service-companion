@@ -93,6 +93,7 @@ services:
         arguments:
             $migrations: '@doctrine.migrations.dependency_factory'
             $appSecret: '%env(APP_SECRET)%'
+            $rateLimiterPool: '@cache.rate_limiter'
 
     # ---- Antimalware scanner: dev = permissive (marks CLEAN + warns) ----
     # ClamAvScanner is always constructible (scalar arguments) but only becomes

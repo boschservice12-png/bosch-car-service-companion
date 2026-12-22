@@ -22,6 +22,8 @@ final class VehicleService
 
     /**
      * Creează un vehicul și îl atribuie clientului curent ca proprietar activ.
+     * Proprietatea rămâne NECONFIRMATĂ până la un cod de activare emis de service:
+     * până atunci clientul vede doar ce a introdus el.
      * VIN-ul este validat/normalizat prin value object (InvalidArgumentException
      * → tratată de listener ca 422).
      */

@@ -44,10 +44,11 @@ paths:
   /health/ready:
     get:
       tags: [System]
-      summary: Deep readiness (database, migrations, storage, secrets, messenger, scanner)
+      summary: Deep readiness (database, migrations, storage, secrets, rate limiter, messenger, scanner)
       description: >
         Separate from liveness. Checks the critical dependencies (database,
-        migration state, storage write/read, application secrets) plus messenger
+        migration state, storage write/read, application secrets, rate-limit
+        counters) plus messenger
         and scanner, which are non-critical. A failed critical dependency returns
         503; readiness is never green with a default secret or unapplied
         migrations. The response contains {status, ready, checks{...}}, with no
@@ -589,8 +590,10 @@ paths:
         Multipart, field `file` (.xlsx or .csv). Columns: owner, registration
         plate, VIN (optionally make, model, phone, email). A single transaction;
         conflicts (a VIN belonging to another owner, an admin email) are reported
-        per row without changing anything. Created accounts have no password —
-        the customer claims them at registration (email + plate).
+        per row without changing anything. If the email belongs to an account the
+        workshop has not confirmed yet, the vehicle is registered WITHOUT an owner
+        and the row asks for an activation code. Created accounts have no password;
+        the customer gets the car through an activation code.
       responses:
         '200': { description: 'Import report (rows, created, per-row errors)' }
         '403': { description: Doar service }
@@ -1170,6 +1173,7 @@ components:
         make: { type: string, nullable: true }
         model: { type: string, nullable: true }
         year: { type: integer, nullable: true }
+        ownershipVerified: { type: boolean, description: "False until the customer confirms the car with an activation code; until then service history, service documents and service notes are withheld (403 / null)" }
     VehicleInput:
       type: object
       required: [vin, plateNumber]

@@ -17,6 +17,7 @@ export default function VehicleServiceHistoryPage() {
   const params = useParams<{ id: string }>();
   const [records, setRecords] = useState<ServiceRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
 
   const load = useCallback(() => {
     setError(null);
@@ -28,7 +29,11 @@ export default function VehicleServiceHistoryPage() {
           router.replace('/login');
           return;
         }
-        if (err instanceof ApiError && (err.httpStatus === 403 || err.httpStatus === 404)) {
+        if (err instanceof ApiError && err.httpStatus === 403) {
+          setUnconfirmed(true);
+          return;
+        }
+        if (err instanceof ApiError && err.httpStatus === 404) {
           setError('Istoricul nu este disponibil sau vehiculul nu vă aparține.');
           return;
         }
@@ -38,6 +43,31 @@ export default function VehicleServiceHistoryPage() {
 
   useEffect(load, [load]);
 
+  if (unconfirmed) {
+    return (
+      <>
+        <header className="page-head">
+          <div>
+            <Link href={`/vehicule/${params.id}`} className="back-link">
+              <Icon name="arrow-left" size={14} />
+              {t('Vehicul')}
+            </Link>
+            <h1>{t('Istoric service')}</h1>
+          </div>
+        </header>
+        <EmptyState
+          title={t('Mașina nu este încă confirmată')}
+          hint={t('Istoricul apare după ce confirmați mașina cu codul de activare primit de la service.')}
+          action={
+            <Link className="btn" href="/vehicule">
+              {t('Introduceți codul')}
+            </Link>
+          }
+        />
+        <BottomNav />
+      </>
+    );
+  }
   if (error) return <ErrorState message={t(error)} onRetry={load} />;
   if (records === null) return <Loading rows={3} />;
 

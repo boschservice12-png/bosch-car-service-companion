@@ -46,6 +46,7 @@ final class ServiceHistoryClientAdminTest extends ApiTestCase
         ]));
         self::assertResponseStatusCodeSame(201);
         $vehicleId = json_decode((string) $client->getResponse()->getContent(), true)['id'];
+        $this->confirmOwnership($vehicleId);
 
         // ADMIN: creează o ciornă de service.
         $this->login($client, $adminEmail, 'Parola1234');

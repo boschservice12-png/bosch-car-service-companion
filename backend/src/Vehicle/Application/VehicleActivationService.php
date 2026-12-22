@@ -120,14 +120,16 @@ final class VehicleActivationService
 
             if ($current === null) {
                 // Vehicul fără proprietar activ → creăm legătura.
-                $this->vehicles->assignOwner($vehicle, $profile);
+                $this->vehicles->assignOwner($vehicle, $profile, verified: true);
             } elseif (!$current->customerProfile()->id()->equals($profile->id())) {
                 // Schimbare de proprietar: fostul pierde accesul, noul îl primește.
                 // Reatribuim legătura activă (un singur rând per vehicul); schimbarea
                 // e consemnată în audit. Istoricul de service NU se atinge.
                 $current->transferTo($profile);
+            } else {
+                // E deja proprietarul (și-a adăugat singur mașina) → codul o confirmă.
+                $current->verify();
             }
-            // (dacă e deja proprietarul → idempotent, nu schimbăm proprietatea)
             $token->markUsed($user);
             $this->em->flush();
             $connection->commit();

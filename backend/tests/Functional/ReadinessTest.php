@@ -6,6 +6,8 @@ namespace App\Tests\Functional;
 
 use App\System\Application\ReadinessChecker;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Cache\Adapter\NullAdapter;
 
 /**
  * Blocul 6 — liveness vs. readiness.
@@ -42,7 +44,7 @@ final class ReadinessTest extends WebTestCase
         self::assertIsArray($body);
         self::assertArrayHasKey('checks', $body);
 
-        foreach (['database', 'migrations', 'messenger', 'storage', 'scanner', 'secrets'] as $name) {
+        foreach (['database', 'migrations', 'messenger', 'storage', 'scanner', 'secrets', 'rateLimiter'] as $name) {
             self::assertArrayHasKey($name, $body['checks'], "lipsește verificarea „$name");
             self::assertArrayHasKey('status', $body['checks'][$name]);
             self::assertArrayHasKey('critical', $body['checks'][$name]);
@@ -91,13 +93,13 @@ final class ReadinessTest extends WebTestCase
         $scanner = static::getContainer()->get('App\\Document\\Domain\\MalwareScanner');
 
         // Un APP_SECRET implicit („...change...") e o regresie de securitate.
-        $checker = new ReadinessChecker($connection, $storage, $migrations, $scanner, 'dev-secret-change-me');
+        $checker = new ReadinessChecker($connection, $storage, $migrations, $scanner, 'dev-secret-change-me', new ArrayAdapter());
         $result = $checker->check();
         self::assertSame('failed', $result['checks']['secrets']['status']);
         self::assertFalse($result['ready']);
 
         // Un secret real trece verificarea de secrete.
-        $ok = new ReadinessChecker($connection, $storage, $migrations, $scanner, bin2hex(random_bytes(16)));
+        $ok = new ReadinessChecker($connection, $storage, $migrations, $scanner, bin2hex(random_bytes(16)), new ArrayAdapter());
         self::assertSame('ok', $ok->check()['checks']['secrets']['status']);
     }
 
@@ -129,7 +131,7 @@ final class ReadinessTest extends WebTestCase
             }
         };
 
-        $result = (new ReadinessChecker($connection, $storage, $migrations, $dead, bin2hex(random_bytes(16))))->check();
+        $result = (new ReadinessChecker($connection, $storage, $migrations, $dead, bin2hex(random_bytes(16)), new ArrayAdapter()))->check();
 
         self::assertSame('failed', $result['checks']['scanner']['status']);
         self::assertFalse($result['checks']['scanner']['critical']);
@@ -148,7 +150,32 @@ final class ReadinessTest extends WebTestCase
             }
         };
 
-        $healthy = (new ReadinessChecker($connection, $storage, $migrations, $alive, bin2hex(random_bytes(16))))->check();
+        $healthy = (new ReadinessChecker($connection, $storage, $migrations, $alive, bin2hex(random_bytes(16)), new ArrayAdapter()))->check();
         self::assertSame('ok', $healthy['checks']['scanner']['status']);
+    }
+
+    /**
+     * Un depozit al limitelor de rată care nu păstrează nimic nu dă erori la
+     * cereri — readiness trebuie să-l prindă.
+     */
+    public function testUnwritableRateLimitStoreFailsReadiness(): void
+    {
+        self::bootKernel();
+        $c = static::getContainer();
+        // Acceptă scrierea, dar nu păstrează nimic — exact eșecul tăcut.
+        $dead = new NullAdapter();
+
+        $result = (new ReadinessChecker(
+            $c->get('doctrine.dbal.default_connection'),
+            $c->get('App\\Document\\Domain\\StorageAdapter'),
+            $c->get('doctrine.migrations.dependency_factory'),
+            $c->get('App\\Document\\Domain\\MalwareScanner'),
+            bin2hex(random_bytes(16)),
+            $dead,
+        ))->check();
+
+        self::assertSame('failed', $result['checks']['rateLimiter']['status']);
+        self::assertTrue($result['checks']['rateLimiter']['critical']);
+        self::assertFalse($result['ready']);
     }
 }

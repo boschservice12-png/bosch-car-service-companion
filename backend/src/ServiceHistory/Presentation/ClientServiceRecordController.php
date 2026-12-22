@@ -23,7 +23,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * Istoricul de service din perspectiva CLIENTULUI (și, cu acces mai larg, admin).
  * Un client vede doar înregistrările PUBLICATE ale propriilor vehicule (autorizare
- * la nivel de obiect prin VehicleVoter). Ciornele nu sunt vizibile clientului.
+ * la nivel de obiect prin VehicleVoter), dacă proprietatea e confirmată. Ciornele nu sunt vizibile clientului.
  */
 final class ClientServiceRecordController extends AbstractController
 {
@@ -38,7 +38,7 @@ final class ClientServiceRecordController extends AbstractController
     public function list(string $vehicleId): JsonResponse
     {
         $vehicle = $this->requireVehicle($vehicleId);
-        $this->denyAccessUnlessGranted(VehicleVoter::VIEW, $vehicle);
+        $this->denyAccessUnlessGranted(VehicleVoter::SERVICE_DATA, $vehicle);
 
         // Clientul primește doar publicatele; adminul, dacă folosește această rută, la fel.
         return $this->json($this->serializer->serializeList($this->records->findForVehicle($vehicle, includeDrafts: false)));
@@ -48,7 +48,7 @@ final class ClientServiceRecordController extends AbstractController
     public function get(string $id): JsonResponse
     {
         $record = $this->requireRecord($id);
-        $this->denyAccessUnlessGranted(VehicleVoter::VIEW, $record->vehicle());
+        $this->denyAccessUnlessGranted(VehicleVoter::SERVICE_DATA, $record->vehicle());
         $this->assertVisible($record);
 
         $correctedIds = $this->correctedIds($record->vehicle());
@@ -67,7 +67,7 @@ final class ClientServiceRecordController extends AbstractController
     public function pdf(string $id, ServiceRecordPdfGenerator $generator): Response
     {
         $record = $this->requireRecord($id);
-        $this->denyAccessUnlessGranted(VehicleVoter::VIEW, $record->vehicle());
+        $this->denyAccessUnlessGranted(VehicleVoter::SERVICE_DATA, $record->vehicle());
         $this->assertVisible($record);
 
         return new Response($generator->forRecord($record), 200, [
@@ -81,7 +81,7 @@ final class ClientServiceRecordController extends AbstractController
     public function vehiclePdf(string $vehicleId, ServiceRecordPdfGenerator $generator): Response
     {
         $vehicle = $this->requireVehicle($vehicleId);
-        $this->denyAccessUnlessGranted(VehicleVoter::VIEW, $vehicle);
+        $this->denyAccessUnlessGranted(VehicleVoter::SERVICE_DATA, $vehicle);
 
         $records = $this->records->findForVehicle($vehicle, includeDrafts: false);
 
@@ -95,7 +95,7 @@ final class ClientServiceRecordController extends AbstractController
     public function document(string $recordId, string $docId, DocumentRepository $documents, StorageAdapter $storage): Response
     {
         $record = $this->requireRecord($recordId);
-        $this->denyAccessUnlessGranted(VehicleVoter::VIEW, $record->vehicle());
+        $this->denyAccessUnlessGranted(VehicleVoter::SERVICE_DATA, $record->vehicle());
         $this->assertVisible($record);
 
         if (!Uuid::isValid($docId)) {

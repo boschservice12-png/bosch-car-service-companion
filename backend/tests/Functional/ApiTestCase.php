@@ -28,4 +28,20 @@ abstract class ApiTestCase extends WebTestCase
 
         return $client;
     }
+
+    /**
+     * Scurtătură pentru testele care au nevoie de datele service-ului: marchează
+     * proprietatea drept confirmată. Fluxul real (cod de activare) este testat în
+     * VehicleActivationTest și VehicleOwnershipVerificationTest.
+     */
+    protected function confirmOwnership(string $vehicleId): void
+    {
+        /** @var \Doctrine\ORM\EntityManagerInterface $em */
+        $em = static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+        $em->getConnection()->executeStatement(
+            'UPDATE vehicle_ownerships SET verified = true WHERE vehicle_id = ? AND active = true',
+            [$vehicleId],
+        );
+        $em->clear();
+    }
 }
