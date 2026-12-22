@@ -31,7 +31,8 @@ export default function AdminVehicleDeadlinesPage() {
     setError(null);
     api
       .vehicleDeadlines(params.id)
-      .then(setDeadlines)
+      // Renewed deadlines stay as history, below the ones that still count.
+      .then((list) => setDeadlines([...list].sort((a, b) => Number(a.superseded ?? false) - Number(b.superseded ?? false))))
       .catch((err) => {
         if (err instanceof ApiError && (err.httpStatus === 401 || err.httpStatus === 403)) {
           router.replace('/login');
@@ -92,7 +93,7 @@ export default function AdminVehicleDeadlinesPage() {
         {deadlines.length === 0 ? <p className="muted">{t('Nicio scadență introdusă.')}</p> : null}
         {deadlines.map((d) => (
           <div key={d.id} className="stack" style={{ gap: 8 }}>
-            <div className="list-row">
+            <div className="list-row row-stack">
               <div>
                 <strong>{t(d.typeLabel)}</strong>
                 <div className="muted" style={{ fontSize: 'var(--text-sm)' }}>
@@ -130,8 +131,12 @@ export default function AdminVehicleDeadlinesPage() {
                 ) : null}
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <DeadlineBadge state={d.state} label={t(d.stateLabel)} />
-                {!d.verified ? (
+                {d.superseded ? (
+                  <span className="badge badge-unknown">{t('Reînnoită')}</span>
+                ) : (
+                  <DeadlineBadge state={d.state} label={t(d.stateLabel)} />
+                )}
+                {!d.verified && !d.superseded ? (
                   <button
                     className="btn"
                     style={{ width: 'auto', padding: '6px 12px' }}

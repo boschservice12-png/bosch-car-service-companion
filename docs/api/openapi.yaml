@@ -465,6 +465,15 @@ paths:
       responses:
         '200': { description: OK }
         '403': { description: Doar service }
+  /admin/vehicles/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [Vehicles]
+      summary: (admin) One vehicle with its owner's name and phone
+      responses:
+        '200': { description: OK }
+        '403': { description: Doar service }
+        '404': { $ref: '#/components/responses/Error' }
   /admin/vehicles/{id}/activation-token:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     post:

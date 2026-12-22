@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Deadline\Infrastructure;
 
 use App\Deadline\Domain\DeadlineNotification;
+use App\Deadline\Domain\DeadlineSource;
 use App\Deadline\Domain\VehicleDeadline;
 use App\Deadline\Domain\VehicleDeadlineRepository;
 use App\Vehicle\Domain\Vehicle;
@@ -13,6 +14,13 @@ use Symfony\Component\Uid\Uuid;
 
 final class DoctrineVehicleDeadlineRepository implements VehicleDeadlineRepository
 {
+    /** DQL twin of VehicleDeadline::isSupersededBy(): renewed deadlines need no reminder. */
+    private const NOT_SUPERSEDED = 'NOT EXISTS (
+        SELECT newer.id FROM '.VehicleDeadline::class.' newer
+        WHERE newer.vehicle = d.vehicle AND newer.type = d.type AND newer.expiresAt > d.expiresAt
+        AND (newer.source <> :clientSource OR d.source = :clientSource)
+    )';
+
     public function __construct(private readonly EntityManagerInterface $em)
     {
     }
@@ -42,6 +50,8 @@ final class DoctrineVehicleDeadlineRepository implements VehicleDeadlineReposito
             ->select('d')
             ->from(VehicleDeadline::class, 'd')
             ->where('d.expiresAt IS NOT NULL')
+            ->andWhere(self::NOT_SUPERSEDED)
+            ->setParameter('clientSource', DeadlineSource::CLIENT->value)
             ->getQuery()
             ->getResult();
     }
@@ -78,8 +88,10 @@ final class DoctrineVehicleDeadlineRepository implements VehicleDeadlineReposito
             ->from(VehicleDeadline::class, 'd')
             ->where('d.expiresAt IS NOT NULL')
             ->andWhere('d.expiresAt <= :limit')
+            ->andWhere(self::NOT_SUPERSEDED)
             ->orderBy('d.expiresAt', 'ASC')
             ->setParameter('limit', $limit)
+            ->setParameter('clientSource', DeadlineSource::CLIENT->value)
             ->getQuery()
             ->getResult();
     }

@@ -35,6 +35,7 @@ final class RoadsideSerializer
             'phone' => $r->phone(),
             'status' => $r->status()->value,
             'statusLabel' => $r->status()->label(),
+            'allowedTransitions' => array_map(static fn ($s) => $s->value, $r->status()->allowedTransitions()),
             'note' => $r->note(),
             'createdAt' => $r->createdAt()->format(DATE_ATOM),
             'documents' => array_map($this->serializeDocument(...), $r->documents()),

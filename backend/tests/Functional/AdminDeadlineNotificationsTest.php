@@ -99,6 +99,69 @@ final class AdminDeadlineNotificationsTest extends ApiTestCase
         self::assertGreaterThanOrEqual(1, $count);
     }
 
+    /** A renewed deadline leaves the reminder list, but only on the workshop's word. */
+    public function testRenewedDeadlineIsNoLongerOfferedForReminder(): void
+    {
+        $client = static::createClient();
+        $adminEmail = 'ad-'.uniqid().'@bcsc.ro';
+        $ownerEmail = 'own-'.uniqid().'@example.test';
+        $this->createAdmin($adminEmail, 'Parola1234');
+        $client->request('POST', '/api/auth/register', server: $this->json(), content: json_encode([
+            'email' => $ownerEmail, 'password' => 'Parola1234', 'consent' => true,
+            'firstName' => 'Dan', 'lastName' => 'Reinnoit',
+        ]));
+        self::assertResponseStatusCodeSame(201);
+        $this->login($client, $ownerEmail);
+        $client->request('POST', '/api/vehicles', server: $this->json(), content: json_encode([
+            'vin' => 'WBA3A5C50EF'.str_pad((string) random_int(100000, 999999), 6, '0'), 'plateNumber' => 'MS 82 RNW',
+        ]));
+        self::assertResponseStatusCodeSame(201);
+        $vehicleId = json_decode((string) $client->getResponse()->getContent(), true)['id'];
+
+        $add = function (string $in) use ($client, $vehicleId): string {
+            $client->request('POST', "/api/vehicles/$vehicleId/deadlines", server: $this->json(), content: json_encode([
+                'type' => 'RCA', 'expiresAt' => (new \DateTimeImmutable($in))->format('Y-m-d'),
+            ]));
+            self::assertResponseStatusCodeSame(201);
+
+            return json_decode((string) $client->getResponse()->getContent(), true)['id'];
+        };
+        $listed = function () use ($client, $vehicleId): array {
+            $client->request('GET', '/api/admin/deadlines/upcoming');
+            self::assertResponseIsSuccessful();
+            $items = json_decode((string) $client->getResponse()->getContent(), true)['items'];
+
+            return array_column(array_filter($items, static fn (array $i) => $i['vehicle']['id'] === $vehicleId), 'id');
+        };
+
+        $this->login($client, $adminEmail);
+        $old = $add('+10 days');
+        self::assertSame([$old], $listed());
+
+        // The customer's own (unchecked) date does not silence the reminder.
+        $this->login($client, $ownerEmail);
+        $add('+400 days');
+        $this->login($client, $adminEmail);
+        self::assertSame([$old], $listed());
+
+        // The workshop records the renewal: reminder gone, old row kept as history.
+        $add('+375 days');
+        self::assertSame([], $listed());
+        $client->request('GET', "/api/vehicles/$vehicleId/deadlines");
+        $rows = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(3, $rows);
+        self::assertTrue(array_column($rows, 'superseded', 'id')[$old]);
+
+        // Single-vehicle endpoint used by the page header; admin only.
+        $client->request('GET', "/api/admin/vehicles/$vehicleId");
+        self::assertResponseIsSuccessful();
+        $vehicle = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('Dan Reinnoit', $vehicle['ownerName']);
+        $this->login($client, $ownerEmail);
+        $client->request('GET', "/api/admin/vehicles/$vehicleId");
+        self::assertResponseStatusCodeSame(403);
+    }
+
     private function createAdmin(string $email, string $password): void
     {
         $c = static::getContainer();

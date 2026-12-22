@@ -31,6 +31,7 @@ final class MobilitySerializer
             'preferredDate' => $r->preferredDate()?->format('Y-m-d'),
             'status' => $r->status()->value,
             'statusLabel' => $r->status()->label(),
+            'allowedTransitions' => array_map(static fn ($s) => $s->value, $r->status()->allowedTransitions()),
             'note' => $r->note(),
             'createdAt' => $r->createdAt()->format(DATE_ATOM),
         ];

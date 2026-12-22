@@ -16,7 +16,8 @@ interface VehicleDeadlineRepository
     /** @return VehicleDeadline[] */
     public function findForVehicle(Vehicle $vehicle): array;
 
-    /** Scadențe cu dată de expirare setată (pentru scanarea notificărilor).
+    /** Scadențe cu dată de expirare setată (pentru scanarea notificărilor),
+     * fără cele deja reînnoite.
      * @return VehicleDeadline[]
      */
     public function findWithExpiry(): array;
@@ -27,7 +28,8 @@ interface VehicleDeadlineRepository
 
     /**
      * P1-03: scadențele care expiră în cel mult $days zile (inclusiv cele
-     * deja expirate), ordonate crescător după data expirării.
+     * deja expirate), ordonate crescător după data expirării. Cele
+     * deja reînnoite (vezi VehicleDeadline::isSupersededBy) nu apar.
      *
      * @return VehicleDeadline[]
      */

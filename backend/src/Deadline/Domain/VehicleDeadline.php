@@ -128,6 +128,22 @@ class VehicleDeadline
         return $this->verifiedAt !== null;
     }
 
+    /**
+     * True when $other is a renewal of this deadline: same vehicle and type,
+     * later expiry. A date typed in by the CUSTOMER never replaces one the
+     * workshop vouches for — otherwise a typo would silence a real reminder.
+     * Keep in sync with NOT_SUPERSEDED in DoctrineVehicleDeadlineRepository.
+     */
+    public function isSupersededBy(self $other): bool
+    {
+        return $this->expiresAt !== null
+            && $other->expiresAt !== null
+            && $other->type === $this->type
+            && $other->vehicle->id()->equals($this->vehicle->id())
+            && $other->expiresAt > $this->expiresAt
+            && ($other->source !== DeadlineSource::CLIENT || $this->source === DeadlineSource::CLIENT);
+    }
+
     public function update(?\DateTimeImmutable $validFrom, ?\DateTimeImmutable $expiresAt, ?string $note): void
     {
         $this->validFrom = $validFrom;

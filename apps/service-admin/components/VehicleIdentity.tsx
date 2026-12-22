@@ -1,0 +1,55 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Icon } from '@/components/Icon';
+import { api } from '@/lib/api';
+import type { AdminVehicle } from '@/lib/types';
+import { useT } from '@/lib/i18n';
+
+/**
+ * Plate, model and owner, shown above every screen of a vehicle. Without it two
+ * open tabs look identical and a service record can be published to the wrong
+ * customer — so a failed lookup is reported, never silently hidden.
+ */
+export function VehicleIdentity({ id }: { id: string }) {
+  const t = useT();
+  const [vehicle, setVehicle] = useState<AdminVehicle | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(() => {
+    setFailed(false);
+    setVehicle(null);
+    api.adminVehicle(id).then(setVehicle).catch(() => setFailed(true));
+  }, [id]);
+
+  useEffect(load, [load]);
+
+  if (failed) {
+    return (
+      <div className="alert alert-err vehicle-id-error" role="alert">
+        {t('Nu am putut identifica vehiculul. Nu salvați nimic până nu apare numărul.')}{' '}
+        <button type="button" className="btn btn-ghost btn-sm" onClick={load}>
+          {t('Reîncearcă')}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <section className="vehicle-id" aria-label={t('Vehicul')} aria-busy={vehicle === null}>
+      <strong className="vehicle-id-plate">{vehicle?.plateNumber ?? '…'}</strong>
+      {vehicle ? (
+        <div className="vehicle-id-facts">
+          <span>{[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ') || '—'}</span>
+          <span>{vehicle.ownerName ?? t('fără proprietar')}</span>
+          {vehicle.ownerPhone ? (
+            <a href={`tel:${vehicle.ownerPhone}`}>
+              <Icon name="phone" size={14} /> {vehicle.ownerPhone}
+            </a>
+          ) : null}
+          <span className="muted">VIN: {vehicle.vin}</span>
+        </div>
+      ) : null}
+    </section>
+  );
+}

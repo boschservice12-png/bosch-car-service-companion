@@ -33,6 +33,7 @@ final class DamageClaimSerializer
             'policyNumber' => $c->policyNumber(),
             'status' => $c->status()->value,
             'statusLabel' => $c->status()->label(),
+            'allowedTransitions' => array_map(static fn ($s) => $s->value, $c->status()->allowedTransitions()),
             'note' => $c->note(),
             'missingDocuments' => $c->missingDocuments(),
             'createdAt' => $c->createdAt()->format(DATE_ATOM),

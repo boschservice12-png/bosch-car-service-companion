@@ -20,7 +20,7 @@ const STATUS_CLASS: Record<QuoteRequestStatus, string> = {
   CLOSED: 'badge-unknown',
 };
 
-const ACTIONS: { status: string; label: string }[] = [
+const ACTIONS: { status: QuoteRequestStatus; label: string }[] = [
   { status: 'IN_REVIEW', label: 'Preia în analiză' },
   { status: 'NEEDS_INFORMATION', label: 'Cere informații' },
   { status: 'CLOSED', label: 'Închide' },
@@ -131,14 +131,20 @@ export default function AdminQuoteRequestDetailPage() {
         </>
       ) : null}
 
-      <h2 style={{ marginTop: 16 }}>{t('Acțiuni')}</h2>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {ACTIONS.map((a) => (
-          <button key={a.status} className="btn btn-ghost" style={{ width: 'auto', padding: '8px 14px' }} disabled={busy} onClick={() => void setStatus(a.status)}>
-            {t(a.label)}
-          </button>
-        ))}
-      </div>
+      {req.allowedTransitions.length === 0 ? (
+        <p className="muted">{t('Cazul este închis — nu mai sunt pași de făcut.')}</p>
+      ) : (
+        <>
+          <h2 style={{ marginTop: 16 }}>{t('Acțiuni')}</h2>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {ACTIONS.filter((a) => req.allowedTransitions.includes(a.status)).map((a) => (
+              <button key={a.status} className="btn btn-ghost" style={{ width: 'auto', padding: '8px 14px' }} disabled={busy} onClick={() => void setStatus(a.status)}>
+                {t(a.label)}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {req.status === 'IN_REVIEW' ? (
         <>

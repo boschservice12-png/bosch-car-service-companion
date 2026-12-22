@@ -133,7 +133,7 @@ export default function NotificationsPage() {
           {items.map((item) => {
             const expired = item.daysLeft !== null && item.daysLeft < 0;
             return (
-              <div key={item.id} className="list-row" style={{ alignItems: 'flex-start' }}>
+              <div key={item.id} className="list-row row-stack">
                 <div>
                   <strong>
                     {item.vehicle.plateNumber} · {t(item.typeLabel)}

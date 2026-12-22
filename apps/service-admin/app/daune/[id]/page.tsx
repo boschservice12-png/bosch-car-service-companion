@@ -18,7 +18,7 @@ const STATUS_CLASS: Record<DamageClaimStatus, string> = {
   CLOSED: 'badge-ok',
 };
 
-const ACTIONS: { status: string; label: string }[] = [
+const ACTIONS: { status: DamageClaimStatus; label: string }[] = [
   { status: 'DOCUMENTS_MISSING', label: 'Cere documente' },
   { status: 'IN_REVIEW', label: 'Preia în analiză' },
   { status: 'CONTACTED', label: 'Client contactat' },
@@ -117,23 +117,29 @@ export default function AdminDamageClaimDetailPage() {
         </div>
       ) : null}
 
-      <h2>{t('Actualizează starea')}</h2>
-      <div className="panel panel-body panel-form stack">
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          rows={2}
-          placeholder={t('Notă internă (opțional)…')}
-          style={{ width: '100%', padding: 12, border: '1px solid var(--border)', borderRadius: 8, fontSize: 'var(--text-md)', background: '#fff' }}
-        />
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {ACTIONS.map((a) => (
-            <button key={a.status} className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setStatus(a.status)}>
-              {t(a.label)}
-            </button>
-          ))}
-        </div>
-      </div>
+      {claim.allowedTransitions.length === 0 ? (
+        <p className="muted">{t('Cazul este închis — nu mai sunt pași de făcut.')}</p>
+      ) : (
+        <>
+          <h2>{t('Actualizează starea')}</h2>
+          <div className="panel panel-body panel-form stack">
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={2}
+              placeholder={t('Notă internă (opțional)…')}
+              style={{ width: '100%', padding: 12, border: '1px solid var(--border)', borderRadius: 8, fontSize: 'var(--text-md)', background: '#fff' }}
+            />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {ACTIONS.filter((a) => claim.allowedTransitions.includes(a.status)).map((a) => (
+                <button key={a.status} className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setStatus(a.status)}>
+                  {t(a.label)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </>
   );
 }

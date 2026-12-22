@@ -152,6 +152,8 @@ export const api = {
 
   adminVehicles: () => request<AdminVehicle[]>('/admin/vehicles'),
 
+  adminVehicle: (id: string) => request<AdminVehicle>(`/admin/vehicles/${id}`),
+
   /** Blocul 3: emite un cod de activare pentru vehicul (returnat o singură dată). */
   issueActivationToken: (vehicleId: string) =>
     request<{ token: string }>(`/admin/vehicles/${vehicleId}/activation-token`, { method: 'POST', body: '{}' }),

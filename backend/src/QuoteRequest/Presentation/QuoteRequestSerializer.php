@@ -35,6 +35,7 @@ final class QuoteRequestSerializer
             'preferredInterval' => $q->preferredInterval(),
             'status' => $q->status()->value,
             'statusLabel' => $q->status()->label(),
+            'allowedTransitions' => array_map(static fn ($s) => $s->value, $q->status()->allowedTransitions()),
             'responses' => array_map($this->serializeResponse(...), $q->responses()),
             'createdAt' => $q->createdAt()->format(DATE_ATOM),
             'updatedAt' => $q->updatedAt()->format(DATE_ATOM),

@@ -33,7 +33,7 @@ const FLEET: NavItem[] = [
   { href: '/notificari', label: 'Notificări', icon: 'bell', primary: true },
 ];
 
-const REQUESTS: NavItem[] = [
+export const REQUESTS: NavItem[] = [
   { href: '/oferte', label: 'Cereri ofertă', icon: 'wrench' },
   { href: '/asistenta', label: 'Asistență rutieră', icon: 'sos' },
   { href: '/mobilitate', label: 'Mobilitate', icon: 'taxi' },
@@ -46,6 +46,9 @@ const ADMIN: NavItem[] = [
   { href: '/securitate', label: 'Securitate', icon: 'shield', primary: true },
 ];
 
+/** Phone only: one entry for the whole request group, which the bar cannot fit. */
+const REQUESTS_HUB = '/cereri';
+
 /** Screens that exist outside the portal chrome. */
 const CHROMELESS = ['/login'];
 
@@ -56,6 +59,8 @@ export function AdminNav() {
   if (CHROMELESS.some((p) => path === p || path.startsWith(`${p}/`))) return null;
 
   const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+
+  const onRequests = [REQUESTS_HUB, ...REQUESTS.map((r) => r.href)].some((p) => path.startsWith(p));
 
   const link = (it: NavItem) => {
     const active = isActive(it.href);
@@ -82,7 +87,16 @@ export function AdminNav() {
         </span>
       </Link>
 
-      {FLEET.map(link)}
+      {FLEET.slice(0, 2).map(link)}
+      <Link
+        href={REQUESTS_HUB}
+        className={`nav-phone-only${onRequests ? ' active' : ''}`}
+        aria-current={path === REQUESTS_HUB ? 'page' : undefined}
+      >
+        <Icon name="clipboard" size={19} />
+        <span>{t('Cereri')}</span>
+      </Link>
+      {FLEET.slice(2).map(link)}
 
       <span className="nav-secondary">
         <span className="nav-group-label">{t('Cereri')}</span>

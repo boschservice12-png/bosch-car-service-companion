@@ -17,6 +17,7 @@ export interface AdminVehicle {
   model: string | null;
   year: number | null;
   ownerName: string | null;
+  ownerPhone: string | null;
 }
 
 export type DeadlineType = 'ITP' | 'RCA' | 'ROAD_TAX' | 'ROADSIDE_ASSISTANCE';
@@ -43,6 +44,8 @@ export interface Deadline {
   daysLeft: number | null;
   source: string;
   verified: boolean;
+  /** A later deadline of the same type replaced this one (list endpoint only). */
+  superseded?: boolean;
   note: string | null;
   documentId: string | null;
   document: DeadlineDocument | null;
@@ -135,6 +138,8 @@ export interface RoadsideRequest {
   safetyLabel: string;
   phone: string;
   status: RoadsideStatus;
+  /** Next states the server accepts; empty when the case is finished. */
+  allowedTransitions: RoadsideStatus[];
   statusLabel: string;
   note: string | null;
   createdAt: string;
@@ -154,6 +159,8 @@ export interface MobilityRequest {
   details: string;
   preferredDate: string | null;
   status: MobilityStatus;
+  /** Next states the server accepts; empty when the case is finished. */
+  allowedTransitions: MobilityStatus[];
   statusLabel: string;
   note: string | null;
   createdAt: string;
@@ -172,6 +179,8 @@ export interface DamageClaim {
   insurer: string | null;
   policyNumber: string | null;
   status: DamageClaimStatus;
+  /** Next states the server accepts; empty when the case is finished. */
+  allowedTransitions: DamageClaimStatus[];
   missingDocuments: string[] | null;
   statusLabel: string;
   note: string | null;
@@ -243,6 +252,8 @@ export interface QuoteRequest {
   preferredContactMethod: string | null;
   preferredInterval: string | null;
   status: QuoteRequestStatus;
+  /** Next states the server accepts; empty when the case is finished. */
+  allowedTransitions: QuoteRequestStatus[];
   statusLabel: string;
   responses: QuoteResponse[];
   createdAt: string;

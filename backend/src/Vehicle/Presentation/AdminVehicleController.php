@@ -29,21 +29,13 @@ final class AdminVehicleController extends AbstractController
     #[Route('', name: 'api_admin_vehicles_list', methods: ['GET'])]
     public function list(): JsonResponse
     {
-        $items = array_map(function (Vehicle $v): array {
-            $owner = $this->vehicles->findActiveOwner($v);
+        return $this->json(array_map($this->serialize(...), $this->vehicles->findAllActive()));
+    }
 
-            return [
-                'id' => (string) $v->id(),
-                'vin' => $v->vin(),
-                'plateNumber' => $v->plateNumber(),
-                'make' => $v->make(),
-                'model' => $v->model(),
-                'year' => $v->year(),
-                'ownerName' => $owner?->fullName() ?: null,
-            ];
-        }, $this->vehicles->findAllActive());
-
-        return $this->json($items);
+    #[Route('/{id}', name: 'api_admin_vehicle_get', methods: ['GET'])]
+    public function get(string $id): JsonResponse
+    {
+        return $this->json($this->serialize($this->requireVehicle($id)));
     }
 
     /**
@@ -68,6 +60,23 @@ final class AdminVehicleController extends AbstractController
         $revoked = $this->activation->revoke($vehicle, $this->currentUser());
 
         return $this->json(['revoked' => $revoked]);
+    }
+
+    /** @return array<string, mixed> */
+    private function serialize(Vehicle $v): array
+    {
+        $owner = $this->vehicles->findActiveOwner($v);
+
+        return [
+            'id' => (string) $v->id(),
+            'vin' => $v->vin(),
+            'plateNumber' => $v->plateNumber(),
+            'make' => $v->make(),
+            'model' => $v->model(),
+            'year' => $v->year(),
+            'ownerName' => $owner?->fullName() ?: null,
+            'ownerPhone' => $owner?->phone(),
+        ];
     }
 
     private function requireVehicle(string $id): Vehicle

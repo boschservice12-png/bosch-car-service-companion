@@ -56,15 +56,11 @@ export default function AdminServiceHistoryPage() {
     <>
       <header className="page-head">
         <div>
-      <header className="page-head">
-        <div>
-  <Link href={`/vehicule/${params.id}`} className="back-link">
+          <Link href={`/vehicule/${params.id}`} className="back-link">
             <Icon name="arrow-left" size={14} />
             {t('Vehicul')}
           </Link>
           <h1>{t('Istoric service')}</h1>
-        </div>
-      </header>
         </div>
         <div className="page-head-actions">
           {!creating ? (

@@ -47,7 +47,10 @@ final class DeadlineController extends AbstractController
         $vehicle = $this->requireVehicle($id);
         $this->denyAccessUnlessGranted(VehicleVoter::VIEW, $vehicle);
 
-        $items = array_map($this->serialize(...), $this->deadlines->findForVehicle($vehicle));
+        $all = $this->deadlines->findForVehicle($vehicle);
+        $items = array_map(fn (VehicleDeadline $d): array => $this->serialize($d) + [
+            'superseded' => array_filter($all, $d->isSupersededBy(...)) !== [],
+        ], $all);
 
         return $this->json($items);
     }
