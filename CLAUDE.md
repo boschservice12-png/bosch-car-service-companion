@@ -189,6 +189,11 @@ directly, and do not trust `X-Forwarded-Host`.
 through an activation code or a workshop import into a passwordless account. Anything the workshop
 entered (history, documents, notes) must be guarded with `VehicleVoter::SERVICE_DATA`, not `VIEW`.
 
+**The MinIO images are gone from Docker Hub** (`minio/mc`, `minio/minio`; found 2026-12-24). The
+backup image takes `mc` from our own earlier `bcsc-backup` image in GHCR. `compose.prod.yaml` still
+names both Hub images: they work only because the server has them cached. Never run
+`docker image prune -a` there, and a rebuilt server needs another source for them.
+
 **The SQLite test database persists between runs** — tests must use unique keys per run.
 
 **`schema:create` on SQLite degrades partial unique indexes into full ones.** Production
@@ -247,7 +252,10 @@ validated by `regression.sh`; the dead Caddy 8081 publish removed.
 status so the failure was silent — `gzip -t` then certified the empty archive as intact. Fixed in
 `f855587`. If you ever see a suspiciously small `db.sql.gz`, this is why.
 
-**Deployment pipeline — built 2026-08-11, NOT yet exercised.** The workflow, the GHCR image
+**Deployment pipeline — built 2026-08-11, in use since** (several successful runs on `main`; the
+paragraph below describes the day it was built).
+
+**As written on 2026-08-11:** The workflow, the GHCR image
 refs, and `scripts/deploy-remote.sh` are in place and the four images build with the exact
 context/Dockerfile pairs the workflow uses. What has *not* happened is a real run: no push has
 gone through it, the server has never pulled from GHCR, and the SSH path is untested. Before

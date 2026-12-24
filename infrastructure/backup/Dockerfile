@@ -1,12 +1,16 @@
 # Backup scheduler image: PostgreSQL client (pg_dump) + MinIO client (mc).
 #
-# The `mc` binary is copied from the official minio/mc image (no runtime
-# download). Pinned version: `:latest` is the same trap as the php:8-fpm drift
+# The `mc` binary is copied, not downloaded at runtime. Its original source,
+# docker.io/minio/mc, was withdrawn (found 2026-12-24: the build failed with
+# "pull access denied"), so it now comes from our own last published backup
+# image, which carries the binary taken from there. Do NOT delete that image from
+# GHCR. The version is asserted below. Pinned version: `:latest` is the same trap as the php:8-fpm drift
 # documented in docs/TROUBLESHOOTING.md. `mc` performs the off-box copy of the
 # backups, so a silent version change would land squarely on the backup path.
 # The same version appears in compose.prod.yaml's `minio-setup` service —
 # update them together.
-FROM minio/mc:RELEASE.2025-08-13T08-35-41Z AS mc
+# bcsc-backup built from commit 408e8ab.
+FROM ghcr.io/boschservice12-png/bcsc-backup@sha256:e31c38b4d7ca099772c8f55762ea0e7b35d176959908b6675f936df277fc982a AS mc
 
 FROM postgres:16
 
@@ -20,7 +24,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=mc /usr/bin/mc /usr/local/bin/mc
+COPY --from=mc /usr/local/bin/mc /usr/local/bin/mc
+RUN mc --version | grep -F RELEASE.2025-08-13T08-35-41Z
 COPY backup-cron.sh /usr/local/bin/backup-cron.sh
 # restore.sh belongs HERE, next to the backup: the drill (and a real recovery)
 # must be runnable in the same container that produced the backup — the same
