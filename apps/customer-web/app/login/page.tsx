@@ -58,6 +58,9 @@ export default function LoginPage() {
             required
           />
         </div>
+        <Link className="auth-forgot" href="/parola-noua">
+          {t('Ați uitat parola?')}
+        </Link>
         <button className="btn" type="submit" disabled={busy}>
           {busy ? t('Se conectează…') : t('Intră în cont')}
         </button>

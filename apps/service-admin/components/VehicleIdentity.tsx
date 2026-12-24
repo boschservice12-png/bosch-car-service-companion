@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/Icon';
 import { api } from '@/lib/api';
 import type { AdminVehicle } from '@/lib/types';
 import { useT } from '@/lib/i18n';
+import { PasswordCodePanel } from '@/components/PasswordCodePanel';
 
 /**
  * Plate, model and owner, shown above every screen of a vehicle. Without it two
@@ -15,6 +17,8 @@ export function VehicleIdentity({ id }: { id: string }) {
   const t = useT();
   const [vehicle, setVehicle] = useState<AdminVehicle | null>(null);
   const [failed, setFailed] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const onMainPage = usePathname() === `/vehicule/${id}`;
 
   const load = useCallback(() => {
     setFailed(false);
@@ -36,23 +40,42 @@ export function VehicleIdentity({ id }: { id: string }) {
   }
 
   return (
-    <section className="vehicle-id" aria-label={t('Vehicul')} aria-busy={vehicle === null}>
-      <strong className="vehicle-id-plate">{vehicle?.plateNumber ?? '…'}</strong>
-      {vehicle ? (
-        <div className="vehicle-id-facts">
-          <span>{[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ') || '—'}</span>
-          <span>
-            {vehicle.ownerName ?? t('fără proprietar')}
-            {vehicle.ownerName && !vehicle.ownerVerified ? ` (${t('neconfirmat — emiteți un cod de activare')})` : ''}
-          </span>
-          {vehicle.ownerPhone ? (
-            <a href={`tel:${vehicle.ownerPhone}`}>
-              <Icon name="phone" size={14} /> {vehicle.ownerPhone}
-            </a>
-          ) : null}
-          <span className="muted">VIN: {vehicle.vin}</span>
-        </div>
+    <>
+      <section className="vehicle-id" aria-label={t('Vehicul')} aria-busy={vehicle === null}>
+        <strong className="vehicle-id-plate">{vehicle?.plateNumber ?? '…'}</strong>
+        {vehicle ? (
+          <div className="vehicle-id-facts">
+            <span>{[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ') || '—'}</span>
+            <span>
+              {vehicle.ownerName ?? t('fără proprietar')}
+              {vehicle.ownerName && !vehicle.ownerVerified ? ` (${t('neconfirmat — emiteți un cod de activare')})` : ''}
+            </span>
+            {vehicle.ownerPhone ? (
+              <a href={`tel:${vehicle.ownerPhone}`}>
+                <Icon name="phone" size={14} /> {vehicle.ownerPhone}
+              </a>
+            ) : null}
+            <span className="muted">VIN: {vehicle.vin}</span>
+          </div>
+        ) : null}
+      </section>
+      {onMainPage && vehicle?.ownerCanResetPassword ? (
+        resetOpen ? (
+          <PasswordCodePanel
+            name={vehicle.ownerName ?? vehicle.plateNumber}
+            callbackLabel={
+              vehicle.ownerPhone ? t('L-am sunat înapoi la numărul din evidență: {phone}', { phone: vehicle.ownerPhone }) : null
+            }
+            inPersonLabel={t('Este aici, i-am văzut actul de identitate')}
+            issue={(method) => api.issueOwnerPasswordCode(id, method)}
+            onClose={() => setResetOpen(false)}
+          />
+        ) : (
+          <button type="button" className="btn btn-ghost" onClick={() => setResetOpen(true)}>
+            {t('Parolă nouă pentru client')}
+          </button>
+        )
       ) : null}
-    </section>
+    </>
   );
 }

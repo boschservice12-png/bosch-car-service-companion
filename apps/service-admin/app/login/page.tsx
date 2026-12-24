@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -157,6 +158,9 @@ export default function AdminLoginPage() {
             required
           />
         </div>
+        <Link className="auth-forgot" href="/parola-noua">
+          {t('Ați uitat parola?')}
+        </Link>
         <button className="btn" type="submit" disabled={busy}>
           {busy ? t('Se conectează…') : t('Intră în portal')}
         </button>

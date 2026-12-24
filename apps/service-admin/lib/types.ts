@@ -20,8 +20,36 @@ export interface AdminVehicle {
   year: number | null;
   ownerName: string | null;
   ownerPhone: string | null;
+  /** The owner has an active account with a password, so a new one can be issued. */
+  ownerCanResetPassword: boolean;
   /** False if the customer added the car themselves and never used an activation code. */
   ownerVerified: boolean;
+}
+
+/** How the workshop made sure who is asking for a new password. */
+export type IdentityCheck = 'callback' | 'in_person';
+
+export interface PasswordCode {
+  code: string;
+  expiresAt: string;
+  name: string;
+  email: string;
+}
+
+export interface StaffAccount {
+  id: string;
+  name: string;
+  email: string;
+  self: boolean;
+}
+
+export interface PasswordResetEvent {
+  at: string;
+  event: 'issued' | 'used' | 'blocked';
+  actor: string | null;
+  target: string | null;
+  targetIsAdmin: boolean;
+  method: IdentityCheck | null;
 }
 
 export type DeadlineType = 'ITP' | 'RCA' | 'ROAD_TAX' | 'ROADSIDE_ASSISTANCE';

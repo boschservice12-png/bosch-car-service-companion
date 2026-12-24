@@ -120,6 +120,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
         return $this->role === self::ROLE_SERVICE_ADMIN;
     }
 
+    /** Un cont importat, fără parolă, se activează altfel; unul de service cere 2FA-ul emitentului. */
+    public function canResetPasswordAsCustomer(): bool
+    {
+        return $this->isActive && !$this->isServiceAdmin() && $this->passwordHash !== '';
+    }
+
     public function isActive(): bool
     {
         return $this->isActive;

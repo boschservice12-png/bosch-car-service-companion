@@ -20,6 +20,15 @@ export const LOCALE_NAMES: Record<Locale, string> = { ro: 'RO', hu: 'HU', en: 'E
 type Dict = Record<string, string>;
 
 const HU: Dict = {
+  'Ați uitat parola?': 'Elfelejtette a jelszavát?',
+  'Codul are 8 cifre.': 'A kód 8 számjegyből áll.',
+  'Parola nouă este activă': 'Az új jelszó él',
+  'Parolă nouă': 'Új jelszó',
+  'Salvează parola nouă': 'Új jelszó mentése',
+  'Înapoi la autentificare': 'Vissza a belépéshez',
+  'V-am deconectat de pe toate dispozitivele. Intrați cu parola nouă.': 'Minden eszközön kiléptettük. Lépjen be az új jelszóval.',
+  'Cod de la service (8 cifre)': 'Kód a szerviztől (8 számjegy)',
+  'Sunați la service și cereți un cod. Din motive de siguranță vă sunăm înapoi la numărul din evidență. Codul este valabil 30 de minute.': 'Hívja a szervizt, és kérjen kódot. Biztonsági okból a nálunk rögzített számon hívjuk vissza. A kód 30 percig érvényes.',
   'Mașina nu este încă confirmată': 'Az autó még nincs igazolva',
   'Mașina nu este încă confirmată. Istoricul și documentele de la service apar după ce introduceți codul de activare primit de la service.': 'Az autó még nincs igazolva. A szervizelőzmények és a szerviz iratai a szerviztől kapott aktiváló kód beírása után jelennek meg.',
   'Introduceți codul': 'Kód beírása',
@@ -412,6 +421,15 @@ const HU: Dict = {
 };
 
 const EN: Dict = {
+  'Ați uitat parola?': 'Forgot your password?',
+  'Codul are 8 cifre.': 'The code has 8 digits.',
+  'Parola nouă este activă': 'Your new password is active',
+  'Parolă nouă': 'New password',
+  'Salvează parola nouă': 'Save new password',
+  'Înapoi la autentificare': 'Back to sign in',
+  'V-am deconectat de pe toate dispozitivele. Intrați cu parola nouă.': 'We signed you out on every device. Sign in with the new password.',
+  'Cod de la service (8 cifre)': 'Code from the workshop (8 digits)',
+  'Sunați la service și cereți un cod. Din motive de siguranță vă sunăm înapoi la numărul din evidență. Codul este valabil 30 de minute.': 'Call the workshop and ask for a code. For your safety we call you back on the number we have on file. The code is valid for 30 minutes.',
   'Mașina nu este încă confirmată': 'This car is not confirmed yet',
   'Mașina nu este încă confirmată. Istoricul și documentele de la service apar după ce introduceți codul de activare primit de la service.': 'This car is not confirmed yet. Service history and workshop documents appear once you enter the activation code from the workshop.',
   'Introduceți codul': 'Enter the code',

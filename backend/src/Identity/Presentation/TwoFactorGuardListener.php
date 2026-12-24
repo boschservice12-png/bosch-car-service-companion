@@ -29,6 +29,7 @@ final class TwoFactorGuardListener
     private const PENDING_ALLOWED = [
         '/api/auth/2fa/verify',
         '/api/auth/logout',
+        '/api/auth/password-reset',
         '/api/csrf',
         '/api/health',
         '/api/me',

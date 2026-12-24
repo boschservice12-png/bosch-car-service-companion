@@ -621,6 +621,46 @@ const MESSAGES: ReadonlyArray<readonly [ro: string, hu: string, en: string]> = [
     'A(z) „%s” autó nincs a rendszerben. Előbb a partnerlistát importálja.',
     'Car “%s” is not in the records. Import the partner list first.',
   ],
+  [
+    'Clientul nu are un cont activ cu parolă.',
+    'Az ügyfélnek nincs aktív, jelszavas fiókja.',
+    'The customer has no active account with a password.',
+  ],
+  [
+    'Clientul nu are un număr de telefon în evidență. Verificați-l personal.',
+    'Az ügyfélhez nincs rögzített telefonszám. Személyesen győződjön meg róla, hogy ő az.',
+    'There is no phone number on file for this customer. Check their identity in person.',
+  ],
+  [
+    'Nu vă puteți emite singur un cod. Cereți altui administrator.',
+    'Saját magának nem adhat kódot. Kérje meg egy másik admint.',
+    'You cannot issue a code for yourself. Ask another administrator.',
+  ],
+  [
+    'Activați întâi verificarea în doi pași pe contul dumneavoastră.',
+    'Előbb kapcsolja be a kétlépcsős azonosítást a saját fiókján.',
+    'First turn on two-step verification on your own account.',
+  ],
+  [
+    'Cod greșit sau deja folosit. Așteptați următorul cod din aplicație.',
+    'Hibás vagy már felhasznált kód. Várja meg a következő kódot az alkalmazásban.',
+    'Wrong or already used code. Wait for the next code in the app.',
+  ],
+  [
+    'Alegeți cum ați verificat identitatea.',
+    'Válassza ki, hogyan győződött meg róla, hogy ő az.',
+    'Choose how you checked their identity.',
+  ],
+  [
+    'Cod greșit sau expirat. După 5 încercări greșite trebuie cerut un cod nou.',
+    'Hibás vagy lejárt kód. 5 hibás próbálkozás után új kódot kell kérni.',
+    'Wrong or expired code. After 5 wrong attempts you need a new code.',
+  ],
+  [
+    'Parola este prea lungă.',
+    'A jelszó túl hosszú.',
+    'The password is too long.',
+  ],
 ];
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

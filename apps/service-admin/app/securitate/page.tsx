@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { ApiError, type Me } from '@/lib/types';
 import { useT } from '@/lib/i18n';
 import { Loading, ErrorState } from '@/components/states';
+import { StaffPasswords } from '@/components/StaffPasswords';
 
 type Step = 'status' | 'confirm' | 'recovery';
 
@@ -112,6 +113,9 @@ export default function SecurityPage() {
 
       {error ? <ErrorState message={t(error)} onRetry={load} /> : null}
       {!error && me === null ? <Loading /> : null}
+
+      {/* Above the 2FA panel: both ask for the 6-digit code, and there it would switch 2FA off. */}
+      {me?.totpEnabled && step === 'status' ? <StaffPasswords /> : null}
 
       {me !== null && step === 'status' ? (
         <section className="panel panel-form" style={{ marginTop: 'var(--s4)' }}>

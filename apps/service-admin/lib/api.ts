@@ -9,11 +9,15 @@ import {
   type Conversation,
   type Deadline,
   type DamageClaim,
+  type IdentityCheck,
   type Me,
   type MobilityRequest,
+  type PasswordCode,
+  type PasswordResetEvent,
   type RoadsideRequest,
   type ServiceRecord,
   type ServiceRecordInput,
+  type StaffAccount,
   type TaxItem,
 } from './types';
 
@@ -149,6 +153,23 @@ export const api = {
 
   disable2fa: (code: string) =>
     request<{ twoFactorEnabled: boolean }>('/auth/2fa/disable', { method: 'POST', body: JSON.stringify({ code }) }),
+
+  resetPassword: (email: string, code: string, password: string) =>
+    request<{ changed: boolean }>('/auth/password-reset', {
+      method: 'POST',
+      body: JSON.stringify({ email, code, password }),
+    }),
+
+  /** Codul se întoarce o singură dată. */
+  issueOwnerPasswordCode: (vehicleId: string, method: IdentityCheck) =>
+    request<PasswordCode>(`/admin/vehicles/${vehicleId}/password-reset`, { method: 'POST', body: JSON.stringify({ method }) }),
+
+  issueStaffPasswordCode: (userId: string, method: IdentityCheck, otp: string) =>
+    request<PasswordCode>(`/admin/staff/${userId}/password-reset`, { method: 'POST', body: JSON.stringify({ method, otp }) }),
+
+  staff: () => request<StaffAccount[]>('/admin/staff'),
+
+  passwordResetLog: () => request<PasswordResetEvent[]>('/admin/password-resets'),
 
   adminVehicles: () => request<AdminVehicle[]>('/admin/vehicles'),
 

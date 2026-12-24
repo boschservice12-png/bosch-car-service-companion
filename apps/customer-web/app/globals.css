@@ -818,6 +818,8 @@ a:not([class]):has(> svg) {
 .auth-form .eyebrow { margin-bottom: var(--s2); }
 .auth-intro { color: var(--muted); margin: 0 0 var(--s6); }
 .auth-form .btn { width: 100%; margin-top: var(--s2); }
+.auth-forgot { display: inline-block; padding: var(--s3) 0; font-size: var(--text-sm); color: var(--primary); }
+.auth-form .auth-call { margin: 0 0 var(--s6); }
 .auth-alt { margin-top: var(--s6); padding-top: var(--s5); border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--muted); }
 
 @media (min-width: 900px) {

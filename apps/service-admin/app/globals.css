@@ -853,6 +853,7 @@ a:not([class]):has(> svg) {
 .auth-form .eyebrow { margin-bottom: var(--s2); }
 .auth-intro { color: var(--muted); margin: 0 0 var(--s6); }
 .auth-form .btn { width: 100%; margin-top: var(--s2); }
+.auth-forgot { display: inline-block; padding: var(--s3) 0; font-size: var(--text-sm); color: var(--primary); }
 .auth-alt { margin-top: var(--s6); padding-top: var(--s5); border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--muted); }
 
 @media (min-width: 900px) {
@@ -922,3 +923,13 @@ body:has(.auth) .lang-switcher button.active { background: var(--primary); color
 /* Panel footer — pagination and bulk actions that belong to the panel's list
    rather than to any one row. */
 .panel-foot { padding: var(--s3) var(--s5); border-top: 1px solid var(--border); background: var(--surface-sunken); }
+
+/* One-time code for a new password (customer or colleague). */
+.pwcode { margin: var(--s4) 0; max-width: 680px; }
+.pwcode fieldset { border: 0; margin: 0 0 var(--s4); padding: 0; min-width: 0; }
+.pwcode legend { font-weight: 600; padding: 0; margin-bottom: var(--s2); }
+.pwcode-option { display: flex; align-items: center; gap: var(--s3); min-height: 44px; padding: var(--s1) 0; cursor: pointer; }
+.pwcode-option input { flex: none; width: 20px; height: 20px; accent-color: var(--primary); }
+.pwcode-digits { font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 700; line-height: 1.2; color: var(--ink); user-select: all; }
+.pwcode-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.pwcode-row { padding-inline: var(--s5); }

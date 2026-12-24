@@ -50,7 +50,7 @@ const ADMIN: NavItem[] = [
 const REQUESTS_HUB = '/cereri';
 
 /** Screens that exist outside the portal chrome. */
-const CHROMELESS = ['/login'];
+const CHROMELESS = ['/login', '/parola-noua'];
 
 export function AdminNav() {
   const path = usePathname();

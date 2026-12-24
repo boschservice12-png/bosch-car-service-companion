@@ -60,6 +60,12 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '15 minutes'
+        # New password with a one-time code, per IP. Each code also allows only
+        # five attempts, whatever the address.
+        password_reset:
+            policy: sliding_window
+            limit: 30
+            interval: '15 minutes'
 
 when@test:
     framework:
@@ -72,5 +78,6 @@ when@test:
             twofa: { policy: sliding_window, limit: 5, interval: '1 minute' }
             activation: { policy: sliding_window, limit: 5, interval: '1 minute' }
             activation_ip: { policy: sliding_window, limit: 60, interval: '1 minute' }
+            password_reset: { policy: sliding_window, limit: 30, interval: '1 minute' }
         session:
             storage_factory_id: session.storage.factory.mock_file

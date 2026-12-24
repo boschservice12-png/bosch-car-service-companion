@@ -112,6 +112,31 @@ paths:
         '201': { description: Cont creat sau cont importat revendicat }
         '403': { description: CSRF token missing or mismatched }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/password-reset:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Set a new password with a one-time code issued by the workshop
+      description: >
+        The code has 8 digits, is valid for 30 minutes and allows 5 attempts.
+        An unknown email and a wrong, expired or used code return the same 422.
+        Success ends every existing session; 2FA still applies at login.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code, password]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, example: '4876 1276' }
+                password: { type: string, minLength: 8 }
+      responses:
+        '200': { description: Password changed }
+        '403': { description: CSRF token missing or mismatched }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many attempts from this address }
   /auth/logout:
     post:
       tags: [Auth]
@@ -495,6 +520,57 @@ paths:
       responses:
         '200': { description: 'The number of codes revoked' }
         '404': { $ref: '#/components/responses/Error' }
+  /admin/vehicles/{id}/password-reset:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [Vehicles]
+      summary: (admin) Issue a one-time password code for the active owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: { type: string, enum: [callback, in_person], description: How the identity was checked }
+      responses:
+        '201': { description: 'Code issued (returned once); earlier codes stop working' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /admin/staff:
+    get:
+      tags: [Auth]
+      summary: (admin) Active workshop accounts
+      responses:
+        '200': { description: 'List of {id, name, email, self}' }
+  /admin/staff/{id}/password-reset:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [Auth]
+      summary: (admin) Issue a one-time password code for a colleague
+      description: Requires the issuer's own, not yet used, TOTP code. Not possible for oneself.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method, otp]
+              properties:
+                method: { type: string, enum: [callback, in_person] }
+                otp: { type: string, description: "6 digits" }
+      responses:
+        '201': { description: 'Code issued (returned once)' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many wrong TOTP codes }
+  /admin/password-resets:
+    get:
+      tags: [Auth]
+      summary: (admin) The latest issued codes and changed passwords
+      responses:
+        '200': { description: 'List of {at, event, actor, target, targetIsAdmin, method}' }
   /me/vehicles/activate:
     post:
       tags: [Vehicles]

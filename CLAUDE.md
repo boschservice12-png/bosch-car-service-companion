@@ -189,6 +189,11 @@ directly, and do not trust `X-Forwarded-Host`.
 through an activation code or a workshop import into a passwordless account. Anything the workshop
 entered (history, documents, notes) must be guarded with `VehicleVoter::SERVICE_DATA`, not `VIEW`.
 
+**A forgotten password is reset only with a code issued by an admin** (`PasswordResetService`):
+8 digits, 30 minutes, 5 attempts, counted by a conditional UPDATE. A service account must go through
+`/api/admin/staff`, which asks the issuer for their own TOTP code; never let the vehicle route issue
+one for it. With a single admin nobody can issue that code: keep at least two.
+
 **The MinIO images are gone from Docker Hub** (`minio/mc`, `minio/minio`; found 2026-12-24). The
 backup image takes `mc` from our own earlier `bcsc-backup` image in GHCR. `compose.prod.yaml` still
 names both Hub images: they work only because the server has them cached. Never run

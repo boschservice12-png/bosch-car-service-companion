@@ -23,6 +23,7 @@ final class ApiRateLimiter
         private readonly RateLimiterFactory $twofaLimiter,
         private readonly RateLimiterFactory $activationLimiter,
         private readonly RateLimiterFactory $activationIpLimiter,
+        private readonly RateLimiterFactory $passwordResetLimiter,
     ) {
     }
 
@@ -66,6 +67,12 @@ final class ApiRateLimiter
     {
         $this->consume($this->activationLimiter, 'activate|'.$user->id());
         $this->consume($this->activationIpLimiter, 'activate-ip|'.($request->getClientIp() ?? '0'));
+    }
+
+    /** Parolă nouă cu cod: pe IP. Limita pe cont este numărul de încercări al codului. */
+    public function checkPasswordReset(Request $request): void
+    {
+        $this->consume($this->passwordResetLimiter, 'pwreset|'.($request->getClientIp() ?? '0'));
     }
 
     /** La o verificare 2FA reușită contorul se golește — utilizatorul legitim nu acumulează eșecuri. */
