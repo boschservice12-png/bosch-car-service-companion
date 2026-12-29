@@ -112,6 +112,7 @@ Available application commands:
 | `app:gdpr:purge` | Applies the retention policy (anonymise + clean logs) |
 | `app:gdpr:cancel-deletion` | Cancels a deletion request inside the grace period |
 | `app:user:create` | Creates a user (customer or admin) |
+| `app:user:set-password` | Sets a new password for an existing account (audited) |
 | `app:2fa:reset` | Resets TOTP + backup codes for a staff account (audited) |
 | `app:demo:seed` | Seeds demo data (idempotent) — **not for production** |
 
@@ -133,6 +134,22 @@ dc run --rm --no-deps -T --entrypoint sh backend -c \
 
 This is audited (`identity.2fa_reset` in `audit_logs`). Confirm the request came
 from the person it claims to, out of band.
+
+### Reset a forgotten password
+
+```bash
+dc run --rm --no-deps -T --entrypoint sh backend -c \
+  'php bin/console app:user:set-password client@bcss.ro --generate'
+```
+
+`--generate` prints a random 16-character password once; it is stored nowhere,
+so send it to the person over a secure channel straight away. Without `-T` and
+without a password argument the command prompts for one (hidden, asked twice);
+a password given as an argument works but lands in shell history.
+
+Audited as `identity.password_reset` (the password itself is never logged).
+2FA is untouched: an admin who also lost their phone needs `app:2fa:reset` too.
+Existing sessions are not ended by a password change.
 
 ### Inspect the message queue
 
